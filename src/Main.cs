@@ -1,15 +1,15 @@
 using Mods.BattletechUCU.Coop;
 
-namespace Mods.BattletechUCU.CampaignCoop
+namespace Mods.BattletechUCU.SeamlessCoop
 {
     /// <summary>
-    /// ModTek entry point (mod.json DLLEntryPoint). Switches on Campaign co-op. The co-op itself is BattletechUCU Shared's
-    /// core (src\Coop in Shared, compiled into this DLL): with CareerCoop installed too, whichever loads first runs the
-    /// core for both modes and the other only adds its mode, so nothing is patched twice.
+    /// ModTek entry point (mod.json DLLEntryPoint). Campaign, Career and Skirmish co-op, each switched by its setting
+    /// (CampaignCoop, CareerCoop, SkirmishCoop in mod.json, or COOP > OPTIONS > MODES). The co-op itself is BattletechUCU
+    /// Shared's core (src\Coop in Shared, compiled into this DLL).
     /// </summary>
     public static class Main
     {
         public static void Init(string modDirectory, string settingsJson) =>
-            CoopCore.Start("Mods.BattletechUCU.CampaignCoop", modDirectory, settingsJson, CoopMode.Campaign);
+            CoopCore.Start("Mods.BattletechUCU.SeamlessCoop", modDirectory, settingsJson);
     }
 }

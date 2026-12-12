@@ -1,3 +1,3 @@
 @echo off
-rem Double-click to build Mods.BattletechUCU.CampaignCoop and install it into UCU.
+rem Double-click to build Mods.BattletechUCU.SeamlessCoop and install it into UCU.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build.ps1" %*

@@ -1,5 +1,14 @@
 # Changes
 
+## SeamlessCoop (2026-12-11)
+- **One mod again:** CampaignCoop, CareerCoop and SkirmishCoop are merged into **SeamlessCoop**. Campaign, Career and Skirmish co-op are all on to start; switch each in **COOP → OPTIONS → MODES** (kept for next time) or with `CampaignCoop`, `CareerCoop`, `SkirmishCoop` in mod.json.
+- Installing it removes the CampaignCoop, CareerCoop and SkirmishCoop folders and keeps their saved choices (ModTek's on/off state).
+- **Drop in, drop out everywhere:** every contract is hosted before it starts, also one started straight from CONTINUE, so friends can join any battle.
+- **Skirmish from the ship:** COOP → PLAYERS → SKIRMISH plays a skirmish with the party inside your campaign: friends join and rejoin as in a contract, everyone comes back to the ship, and the campaign is unchanged.
+- **PARTY panel** on everywhere: P1-P4 in their colours, each player's Steam ID and the Mechs they command.
+- Switching players with Impersonate Player is reported in BattleLog.
+- The history below is CampaignCoop's (CareerCoop's matched it).
+
 ## v2.4.6-5B (for UCU 2.4.6-5B, 2026-12-11)
 - Built for UCU 2.4.6-5B (a launcher and graphics release). Its game code was compared with 2.4.5-5B: nothing the mods use changed, so no code changed.
 - Includes the fix from the bug hunt: a friend can join a battle you launched even with `BattleSavesAreCoop` off.

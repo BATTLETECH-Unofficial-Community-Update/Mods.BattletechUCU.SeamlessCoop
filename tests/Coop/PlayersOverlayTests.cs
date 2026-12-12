@@ -61,4 +61,17 @@ public class PlayersOverlayTests
         Assert.That(text[6], Does.Contain("(pretend)").And.Not.Contain("Steam"));
         Assert.That(rows.Where(r => r.colour >= 0).Select(r => r.colour), Is.EqualTo(new[] { 0, 1, 2, 3 }), "one badge per seat, in its colour");
     }
+
+    [Test]
+    public void LanceScreenHasItsOwnPartyPlaceStartingAsATab()
+    {
+        Assert.That(CoopRules.OverlayScreenKey(false, true, lanceScreen: true), Is.EqualTo("Lance"));
+        Assert.That(CoopRules.OverlayScreenKey(false, true), Is.EqualTo("Ship"));
+        Assert.That(CoopRules.OverlayScreenKey(true, true, lanceScreen: true), Is.EqualTo("Battle"), "battle wins");
+        Assert.That(CoopRules.OverlayScreenKey(false, false), Is.EqualTo("Menu"));
+        Assert.That(CoopRules.OverlayStartsAsTab("Lance", out float x, out float y), Is.True);
+        Assert.That((x, y), Is.EqualTo((1f, 0f)), "top-right corner: nothing of the lance screen there");
+        Assert.That(CoopRules.OverlayStartsAsTab("Ship", out _, out _), Is.False);
+        Assert.That(CoopRules.OverlayStartsAsTab("Battle", out _, out _), Is.False);
+    }
 }

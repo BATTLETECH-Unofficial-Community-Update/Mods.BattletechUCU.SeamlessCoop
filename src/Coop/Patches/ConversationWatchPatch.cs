@@ -21,7 +21,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         static readonly FieldInfo Replaying = AccessTools.Field(AccessTools.TypeByName("BattleTech.Network.Client.CampaignStoryClient"), "replaying");
         static readonly FieldInfo ApplyingTape = AccessTools.Field(AccessTools.TypeByName("BattleTech.Network.Client.CampaignStoryClient"), "applyingTape");
-        static readonly MethodInfo Toast = AccessTools.Method(AccessTools.TypeByName("BattleTech.Network.Client.CampaignStoryClient"), "Toast");
+        internal static readonly MethodInfo Toast = AccessTools.Method(AccessTools.TypeByName("BattleTech.Network.Client.CampaignStoryClient"), "Toast");
         static DateTime _toldAt = DateTime.MinValue;
 
         static MethodBase TargetMethod() => AccessTools.Method(AccessTools.TypeByName("BattleTech.Network.Client.CampaignStoryClient"), "InterceptOptionClick");
@@ -30,6 +30,21 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             try
             {
+                // Solo test: acting as P2-P4 (Impersonate Player) you watch like a friend; only P1 picks answers.
+                if (CoopRules.PretendPlayerWatches(CoopCore.Settings.ImpersonatePlayer, CoopCore.Settings.GuestWatchesConversations,
+                        CampaignPermissions.IsClient, CyclePlayers.ActingPlayer))
+                {
+                    __result = true; // the click is taken: nothing happens
+                    DateTime at = DateTime.UtcNow;
+                    if ((at - _toldAt).TotalSeconds > 4)
+                    {
+                        _toldAt = at;
+                        string who = CyclePlayers.NameOf(CyclePlayers.ActingPlayer);
+                        Log.Info("conversation: " + who + " clicked an answer; refused (the host chooses)");
+                        Toast?.Invoke(null, new object[] { CoopRules.PretendWatchText(who), new object[0] });
+                    }
+                    return false;
+                }
                 if (!CoopCore.Settings.GuestWatchesConversations || !CampaignPermissions.IsClient) return true;
                 if (Replaying == null || !(bool)Replaying.GetValue(null)) return true; // not the host's conversation
                 // UCU plays the host's choice on this screen by clicking that answer itself (CampaignStoryClient.DriveReplay,
@@ -45,6 +60,56 @@ namespace Mods.BattletechUCU.Coop.Patches
                 return false;
             }
             catch (Exception e) { Log.Error("conversation watch failed; UCU handles the click", e); return true; }
+        }
+    }
+
+    /// <summary>
+    /// Ship events (the staff briefings and other "what do we do?" pop-ups) are the host's decisions too
+    /// (GuestWatchesConversations, owner 2026-12-11: everyone watches the host's discussions). Host: a friend's choice is
+    /// refused with the same note; closing the result stays free. UCU shows the event and its result on every screen.
+    /// </summary>
+    [HarmonyPatch]
+    internal static class GuestEventChoicePatch
+    {
+        static MethodBase TargetMethod() => AccessTools.Method(AccessTools.TypeByName("BattleTech.Network.Server.CampaignEventRequests"), "Apply");
+
+        static bool Prefix(NetworkSession session, string args, ref string text, ref string reason, ref bool dirty, ref bool __result)
+        {
+            try
+            {
+                if (!CoopRules.RefuseGuestEventOp(CoopCore.Settings.GuestWatchesConversations, args)) return true;
+                text = ""; dirty = false; reason = CoopRules.WatchConversationText; __result = false;
+                Log.Info("refused " + CoopMenu.NameOf(session?.PlayerID) + "'s ship event choice: the host chooses");
+                return false;
+            }
+            catch (Exception e) { Log.Error("event watch failed on the host; UCU takes the choice", e); return true; }
+        }
+    }
+
+    /// <summary>Solo test: acting as P2-P4 (Impersonate Player) an event answer does nothing; P1 chooses.</summary>
+    [HarmonyPatch(typeof(BattleTech.UI.SGEventPanel), "OnOptionSelected")]
+    internal static class PretendEventChoicePatch
+    {
+        static DateTime _toldAt = DateTime.MinValue;
+
+        static bool Prefix(BattleTech.UI.SGEventPanel __instance)
+        {
+            try
+            {
+                if (!__instance.CMP14InEventState) return true; // the result's CONTINUE: free
+                if (!CoopRules.PretendPlayerWatches(CoopCore.Settings.ImpersonatePlayer, CoopCore.Settings.GuestWatchesConversations,
+                        CampaignPermissions.IsClient, CyclePlayers.ActingPlayer)) return true;
+                DateTime now = DateTime.UtcNow;
+                if ((now - _toldAt).TotalSeconds > 4)
+                {
+                    _toldAt = now;
+                    string who = CyclePlayers.NameOf(CyclePlayers.ActingPlayer);
+                    Log.Info("ship event: " + who + " clicked an answer; refused (the host chooses)");
+                    GuestConversationClickPatch.Toast?.Invoke(null, new object[] { CoopRules.PretendWatchText(who), new object[0] });
+                }
+                return false;
+            }
+            catch (Exception e) { Log.Error("event watch failed; the choice goes through", e); return true; }
         }
     }
 

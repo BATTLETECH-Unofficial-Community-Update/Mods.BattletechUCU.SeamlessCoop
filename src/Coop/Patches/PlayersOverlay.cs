@@ -56,6 +56,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try { if (PlayerPrefs.HasKey(OldPrefX)) at = new Vector2(PlayerPrefs.GetFloat(OldPrefX), PlayerPrefs.GetFloat(OldPrefY)); }
             catch (Exception e) { Log.Error("players list: could not read its old saved place", e); }
             _panel = new FloatingPanel("Mods.BattletechUCU.Coop.Party", "PARTY", at);
+            _panel.ScreenDefault = key => CoopRules.OverlayStartsAsTab(key, out float x, out float y) ? (new Vector2(x, y), true) : ((Vector2, bool)?)null;
             return _panel;
         }
 
@@ -133,6 +134,20 @@ namespace Mods.BattletechUCU.Coop.Patches
             return mechs;
         }
 
+        static BattleTech.UI.LanceConfiguratorPanel _lance;
+        float _lanceCheckAt;
+        bool _lanceOpen;
+
+        /// <summary>The lance screen is up (checked twice a second: a scene search).</summary>
+        bool LanceScreenOpen()
+        {
+            if (Time.unscaledTime < _lanceCheckAt) return _lanceOpen;
+            _lanceCheckAt = Time.unscaledTime + 0.5f;
+            if (_lance == null) _lance = UnityEngine.Object.FindObjectOfType<BattleTech.UI.LanceConfiguratorPanel>();
+            _lanceOpen = _lance != null && _lance.gameObject.activeInHierarchy;
+            return _lanceOpen;
+        }
+
         void OnGUI()
         {
             FloatingPanel panel = Panel();
@@ -147,7 +162,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!_show || CoopWindow.IsOpen) { panel.Hide(); return; }
                 GameInstance game = UnityGameInstance.BattleTechGame;
                 CombatGameState combat = game?.Combat;
-                panel.Screen = CoopRules.OverlayScreenKey(combat != null, game?.Simulation != null);
+                panel.Screen = CoopRules.OverlayScreenKey(combat != null, game?.Simulation != null, LanceScreenOpen());
 
                 // The COOP window's look (CoopLook: the game's palette and font), at the list's smaller size.
                 CoopLook.Begin();

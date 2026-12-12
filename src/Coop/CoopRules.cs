@@ -657,6 +657,29 @@ namespace Mods.BattletechUCU.Coop
         public static bool ShouldHostBeforeContract(bool enabled, bool modeOn, bool isGuest, bool hosting) =>
             enabled && modeOn && !isGuest && !hosting;
 
+        /// <summary>Solo test (owner, 2026-12-11: Impersonate Player must play like co-op): acting as P2-P4 you watch the
+        /// host's conversations as a friend does, and only P1 picks answers.</summary>
+        public static bool PretendPlayerWatches(bool impersonating, bool guestWatches, bool isGuest, int acting) =>
+            impersonating && guestWatches && !isGuest && acting >= 2;
+
+        /// <summary>A friend's ship-event request the host refuses while friends watch (GuestWatchesConversations): the
+        /// choice itself. Closing the result afterwards is still theirs to do.</summary>
+        public static bool RefuseGuestEventOp(bool guestWatches, string args)
+        {
+            if (!guestWatches || args == null) return false;
+            string[] f = args.Split(';');
+            return f.Length >= 2 && f[0] == "v1" && f[1] == "eventchoose";
+        }
+
+        public static string PretendWatchText(string player) =>
+            "You're " + player + ": the host makes the choices in conversations, you're watching. F1 to play as the host.";
+
+        public static string ImpersonateLine(bool on) =>
+            on ? "Impersonate Player on: F1-F4 switch between P1-P4." : "Impersonate Player off.";
+
+        public static string GearLine(bool pilot, string label, string seatName) =>
+            (pilot ? "MechWarrior " : "") + label + (seatName == null ? " belongs to nobody now." : " now belongs to " + seatName + ".");
+
         /// <summary>
         /// The host loaded another save with a friend connected (the session survives loads): send the friend the new
         /// campaign once it is up on the ship. Not for the first campaign the session saw, not while loading or moving.
@@ -703,7 +726,17 @@ namespace Mods.BattletechUCU.Coop
                 : "Steam is off: start the game from Steam (without -netTransport lidgren) so invites work";
 
         /// <summary>The players list keeps a place of its own on each kind of screen (their layouts differ).</summary>
-        public static string OverlayScreenKey(bool inBattle, bool onShip) => inBattle ? "Battle" : onShip ? "Ship" : "Menu";
+        public static string OverlayScreenKey(bool inBattle, bool onShip, bool lanceScreen = false) =>
+            inBattle ? "Battle" : lanceScreen ? "Lance" : onShip ? "Ship" : "Menu";
+
+        /// <summary>The PARTY panel's start on the lance screen (MOD7-T2: on the ship's place it covered the lance slots and
+        /// the LANCE MUST NOT BE EMPTY line): collapsed to its tab in the top-right corner, where that screen has nothing.
+        /// The slots show each Mech's OWNER there. Other screens keep the panel's own default.</summary>
+        public static bool OverlayStartsAsTab(string screenKey, out float leftFraction, out float topFraction)
+        {
+            leftFraction = 1f; topFraction = 0f;
+            return screenKey == "Lance";
+        }
 
         /// <summary>The note shown while the guest rejoins by itself.</summary>
         public static string RejoiningText(int waitSeconds) =>

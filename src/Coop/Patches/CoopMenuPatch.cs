@@ -514,7 +514,8 @@ namespace Mods.BattletechUCU.Coop.Patches
             PlayersChanged();
             CyclePlayers.ActingPlayer = 1;
             CyclePlayers.HandedOver.Clear();
-            Log.Info("Impersonate Player " + (on ? "on: PLAY AS switches players in battle" : "off"));
+            Log.Info("Impersonate Player " + (on ? "on: F1-F4 or PLAY AS switch players" : "off"));
+            BattleLogBridge.Post(CoopRules.ImpersonateLine(on)); // owner, 2026-12-11: BattleLog reports it
         }
 
         /// <summary>On the ship while impersonating: whose Mech Bay work yours counts as.</summary>
@@ -549,6 +550,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             if (!LanceSplit.Gear.Give(pilot, id, seat)) return;
             Log.Info((pilot ? "MechWarrior " : "Mech ") + label + (seat == 0 ? " belongs to no seat now" : " belongs to Player " + seat));
+            BattleLogBridge.Post(CoopRules.GearLine(pilot, label, seat == 0 ? null : "P" + seat)); // owner, 2026-12-11: BattleLog reports it
             AfterGear();
         }
 

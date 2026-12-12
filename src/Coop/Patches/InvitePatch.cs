@@ -52,6 +52,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             DevShots.Tick(game);
             AutoTest.Tick(game);
             CyclePlayers.TickKeys();
+            JoinByAddress.Tick();
             BattleLogBridge.Tick(game);
         }
 

@@ -54,6 +54,17 @@ public class CyclePlayersTests
     }
 
     [Test]
+    public void TheOnePcSecondPlayerHasItsOwnNameAndId()
+    {
+        Assert.That(CoopRules.SecondPlayerName("  Tester Two \r"), Is.EqualTo("Tester Two"));
+        Assert.That(CoopRules.SecondPlayerName(""), Is.EqualTo("Player 2"));
+        Assert.That(CoopRules.SecondPlayerName(null), Is.EqualTo("Player 2"));
+        Assert.That(CoopRules.SecondPlayerName("<b>x</b>;DROP"), Is.EqualTo("bxbDROP"));
+        Assert.That(CoopRules.SecondPlayerName(new string('a', 30)).Length, Is.EqualTo(20));
+        Assert.That(CoopRules.SecondPlayerId("Tester Two"), Is.EqualTo("second-player-tester-two"));
+    }
+
+    [Test]
     public void FriendsWatchShipEventsToo()
     {
         Assert.That(CoopRules.RefuseGuestEventOp(true, "v1;eventchoose;12;key;1;opt"), Is.True, "the host makes the choice");

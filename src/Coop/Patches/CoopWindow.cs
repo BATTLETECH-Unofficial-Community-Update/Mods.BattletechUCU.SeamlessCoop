@@ -197,10 +197,18 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (Btn(new Rect(foot.xMax - 250 * s, foot.y + 10 * s, 230 * s, 52 * s), "CLOSE", true)) Hide();
                 if (!InGame && _mainMenu != null)
                 {
-                    // At the main menu: start playing from here. The game's own NEW and LOAD for the chosen mode.
+                    // At the main menu: start playing from here. The game's own NEW and LOAD for the chosen mode, and
+                    // JOIN BY ADDRESS (UCU's Direct Address) for a host you can't get a Steam invite from.
                     string mode = _career ? "CAREER" : "CAMPAIGN";
-                    if (Btn(new Rect(foot.x + 20 * s, foot.y + 10 * s, 300 * s, 52 * s), "NEW " + mode, true, true)) Start(_career ? "Career_New" : "New_Campaign");
-                    else if (Btn(new Rect(foot.x + 340 * s, foot.y + 10 * s, 300 * s, 52 * s), "LOAD " + mode, true, true)) Start(_career ? "Career_Load" : "Load_Campaign");
+                    if (Btn(new Rect(foot.x + 20 * s, foot.y + 10 * s, 250 * s, 52 * s), "NEW " + mode, true, true)) Start(_career ? "Career_New" : "New_Campaign");
+                    else if (Btn(new Rect(foot.x + 285 * s, foot.y + 10 * s, 250 * s, 52 * s), "LOAD " + mode, true, true)) Start(_career ? "Career_Load" : "Load_Campaign");
+                    else if (Btn(new Rect(foot.x + 550 * s, foot.y + 10 * s, 250 * s, 52 * s), "JOIN BY ADDRESS", true, false))
+                    {
+                        BattleTech.UI.MainMenu menu = _mainMenu;
+                        bool career = _career;
+                        Hide();
+                        JoinByAddress.Open(menu, career);
+                    }
                 }
             }
             catch (Exception e)

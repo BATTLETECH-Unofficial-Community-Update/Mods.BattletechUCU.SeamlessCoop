@@ -745,6 +745,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string mode = _career ? "CAREER" : "CAMPAIGN";
                 buttons.Add(("NEW " + mode, () => Start(_career ? "Career_New" : "New_Campaign")));
                 buttons.Add(("LOAD " + mode, () => Start(_career ? "Career_Load" : "Load_Campaign")));
+                // No Steam invite (LAN, GOG, a second copy of the game on one PC): UCU's Direct Address.
+                buttons.Add(("JOIN BY ADDRESS", () => { MainMenu menu = _mainMenu; bool career = _career; Hide(); JoinByAddress.Open(menu, career); }));
             }
             buttons.Add(("CLOSE", Hide));
             // The bar lays its buttons out itself, in order.

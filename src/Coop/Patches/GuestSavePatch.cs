@@ -20,6 +20,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         static void Postfix(GameInstance __instance, BattleTech.Save.SaveGameStructure.SaveReason reason, bool logDetails, ref bool __result)
         {
+            if (SecondPlayer.On) { __result = false; return; } // the one-PC second player shares the host's save folder: never saves
             if (__result) return;
             try
             {

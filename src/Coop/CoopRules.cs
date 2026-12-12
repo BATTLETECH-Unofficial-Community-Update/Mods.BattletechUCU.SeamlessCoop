@@ -422,7 +422,7 @@ namespace Mods.BattletechUCU.Coop
             {
                 ("1  START YOUR PARTY (HOST)", "Choose NEW " + mode.ToUpperInvariant() + " or LOAD " + mode.ToUpperInvariant() + " below. Whoever starts the game is the host, Player 1: the host's game is the one that counts, and everyone else plays in it. The party opens by itself as soon as the save is on screen."),
                 ("2  GATHER YOUR TEAM", "Up to four players: you and three friends. Invite them through Steam (right-click a friend > Invite to Game) or with COOP > PLAYERS > INVITE FRIEND. They're let in automatically, on the ship or in the middle of a battle. Everyone needs UCU and this mod. The team stays together: when the host loads another save (Campaign or Career, on the ship or mid-battle), finishes a mission or goes back to the main menu and starts again, everyone follows."),
-                ("3  JOINING A FRIEND", "Accept the host's invite in Steam. Your game joins by itself (from the main menu too: it waits until the host has a save loaded). There is nothing to set up, and you can't break the host's game: you play in theirs."),
+                ("3  JOINING A FRIEND", "Accept the host's invite in Steam. Your game joins by itself (from the main menu too: it waits until the host has a save loaded). No invite (LAN, GOG, or a second copy of the game on one PC)? JOIN BY ADDRESS below and type the host's address. There is nothing to set up, and you can't break the host's game: you play in theirs."),
                 ("4  SEATS", "The party has four seats, Players 1-4, each with its own colour: blue, orange, red and green to start; each seat can pick another in COOP > PLAYERS, never one another seat has. The host is Player 1; friends take the next free seat when they join and keep it when they drop out and come back. The host can move a friend to another seat in COOP > PLAYERS; they swap if it's taken."),
                 ("5  ASSIGN MECHS", "Seats own Mechs, not people. In COOP > MECHS the host picks a seat for each lance Mech: a seat can have any number of Mechs, or none. Whoever sits in a seat commands its Mechs; an empty seat's Mechs are the host's until someone sits there. The plan lasts until the game closes (through loads and missions); it is never put in the save, so after starting the game again the host assigns the seats again."),
                 ("6  SPECTATORS", "A seat with no Mechs is a spectator: they see the battle, the ship, the conversations and the videos, and command nothing until their seat gets a Mech. New players start as spectators."),
@@ -656,6 +656,21 @@ namespace Mods.BattletechUCU.Coop
 
         public static bool ShouldHostBeforeContract(bool enabled, bool modeOn, bool isGuest, bool hosting) =>
             enabled && modeOn && !isGuest && !hosting;
+
+        /// <summary>The one-PC second player's callsign (coop-second-player.txt's first line): letters, digits, space, - and _,
+        /// at most 20; "Player 2" when empty.</summary>
+        public static string SecondPlayerName(string line)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in (line ?? "").Trim())
+                if (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_') sb.Append(c);
+            string s = sb.ToString().Trim();
+            if (s.Length > 20) s = s.Substring(0, 20).Trim();
+            return s.Length == 0 ? "Player 2" : s;
+        }
+
+        /// <summary>Its player id: fixed per name, so a rejoin is the same player, and never a real profile's GUID.</summary>
+        public static string SecondPlayerId(string name) => "second-player-" + (name ?? "").Replace(' ', '-').ToLowerInvariant();
 
         /// <summary>Solo test (owner, 2026-12-11: Impersonate Player must play like co-op): acting as P2-P4 you watch the
         /// host's conversations as a friend does, and only P1 picks answers.</summary>

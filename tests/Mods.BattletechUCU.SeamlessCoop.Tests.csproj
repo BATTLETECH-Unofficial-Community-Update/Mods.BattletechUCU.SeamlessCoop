@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The co-op tests (moved here from BattletechUCU Shared, 2026-12-11).  dotnet test tests   (or test.ps1)
+    Rule tests need nothing. Patch-target and package tests read the built mod (bin\Release, made by build.ps1) and UCU's
+    Assembly-CSharp.dll and are ignored unless both are found:
+      MOD_REPO  this repo (default: the folder above tests\)
+      MOD_DLL   the built DLL (default: <MOD_REPO>\bin\Release\Mods.BattletechUCU.SeamlessCoop.dll)
+      UCU_DIR   BATTLETECH-UCU folder (default: D:\Games\Steam\steamapps\common\BATTLETECH-UCU)
+    Shared (beside this repo) supplies the common code the rules use.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <SharedRepo Condition="'$(SharedRepo)' == ''">$(MSBuildProjectDirectory)\..\..\Mods.BattletechUCU.Shared</SharedRepo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\src\Coop\LanceSplit.cs" Link="LanceSplit.cs" />
+    <Compile Include="..\src\Coop\CoopRules.cs" Link="CoopRules.cs" />
+    <Compile Include="$(SharedRepo)\src\Common\SettingsReader.cs" Link="Common\SettingsReader.cs" />
+    <Compile Include="$(SharedRepo)\src\Common\ModNewsText.cs" Link="Common\ModNewsText.cs" />
+    <Compile Include="$(SharedRepo)\src\Common\ShopAmmoRules.cs" Link="Common\ShopAmmoRules.cs" />
+    <Compile Include="$(SharedRepo)\src\Common\TextScroll.cs" Link="Common\TextScroll.cs" />
+    <Compile Include="$(SharedRepo)\src\Common\PanelRules.cs" Link="Common\PanelRules.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+</Project>

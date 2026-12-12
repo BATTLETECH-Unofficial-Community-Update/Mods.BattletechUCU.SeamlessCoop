@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- BattletechUCU SeamlessCoop: Campaign, Career and Skirmish co-op for BATTLETECH UCU (owner, 2026-12-11: CampaignCoop,
-       CareerCoop and SkirmishCoop merged back into one mod). All of the co-op code is BattletechUCU Shared's (src\Coop),
-       compiled into this DLL by Shared's build\Mod.targets; this repo holds the entry point, mod.json and the release.
+       CareerCoop and SkirmishCoop merged back into one mod). The co-op code (src\Coop) and its tests (tests\) are this
+       repo's; Shared's build\Mod.targets builds it and compiles Shared's src\Common in.
        Build and install: build.ps1 (or dotnet build -t:Deploy -p:GameDir=...). Needs Shared beside this folder. -->
   <PropertyGroup>
     <ModName>Mods.BattletechUCU.SeamlessCoop</ModName>
-    <SharedParts>Coop</SharedParts>
+    <SharedParts></SharedParts>
     <!-- The mods SeamlessCoop replaces, and their earlier names: removed from the game's Mods folder on deploy. -->
     <OldModFolders>Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop</OldModFolders>
     <SharedRepo Condition="'$(SharedRepo)' == ''">$(MSBuildProjectDirectory)\..\Mods.BattletechUCU.Shared</SharedRepo>

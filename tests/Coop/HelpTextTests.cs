@@ -26,13 +26,9 @@ public class HelpTextTests
     }
 
     [Test]
-    public void SoloTestSaysWhereToSwitch() =>
-        Assert.That(CoopRules.HelpText(0, false), Does.Contain("PLAY AS").And.Contain("every player"));
-
-    [Test]
     public void NoHelpNamesAKey()
     {
-        foreach (int role in new[] { 0, 1, 2 })
+        foreach (int role in new[] { 1, 2 })
             Assert.That(CoopRules.HelpText(role, true), Does.Not.Contain("F1").And.Not.Contain("F5").And.Not.Contain("Ctrl").And.Not.Contain("PageUp").And.Not.Contain("Press"));
     }
 
@@ -45,8 +41,8 @@ public class HelpTextTests
     }
 
     [Test]
-    public void EveryonesHelpPointsToTheCoopMenu()
+    public void EveryonesHelpPointsToTheSkullMenu()
     {
-        foreach (int role in new[] { 0, 1, 2 }) Assert.That(CoopRules.HelpText(role, false), Does.Contain("Esc > COOP"));
+        foreach (int role in new[] { 1, 2 }) Assert.That(CoopRules.HelpText(role, false), Does.Contain("PLAYERS").And.Contain("LOG"));
     }
 }

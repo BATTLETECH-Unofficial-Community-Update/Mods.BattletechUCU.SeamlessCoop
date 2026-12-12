@@ -30,7 +30,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 string id = session?.PlayerID;
-                if (host == null || string.IsNullOrEmpty(id) || id == MechClaimStore.HostId(host)) return;
+                if (host == null || string.IsNullOrEmpty(id) || id == Seats.HostSessionId(host)) return;
                 if (host.IsBanned(id)) return;
                 Dictionary<string, CampaignPermission> permissions = PermissionsRef(host);
                 if (permissions == null || !permissions.TryGetValue(id, out CampaignPermission current)) return; // UCU didn't take them

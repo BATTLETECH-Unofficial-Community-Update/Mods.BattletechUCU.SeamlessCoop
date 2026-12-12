@@ -14,18 +14,22 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// Players 1-4. Player 1 is the host; Players 2-4 sit in the seats CoopRules.SeatBook gives them the first time
     /// they connect, and keep them for as long as this game runs (through loads, missions and the main menu), so the
     /// lance plan, colours and Mechs follow the same person. The host's book goes to every guest ("ccoop|seats|").
-    /// Impersonate Player: the pretend players are Players 2-4 by their ids (SimulatedGuest).
     /// </summary>
     internal static class Seats
     {
         internal static readonly CoopRules.SeatBook Book = new CoopRules.SeatBook();
+
+        static readonly System.Reflection.PropertyInfo HostIdProp = HarmonyLib.AccessTools.Property(typeof(CampaignSessionHost), "CMP11HostId");
+
+        /// <summary>The id UCU's session uses for the host (CampaignSessionHost.CMP11HostId, internal: read by name).</summary>
+        internal static string HostSessionId(CampaignSessionHost host) => host == null ? null : HostIdProp?.GetValue(host, null) as string;
         static string _lastSent;
 
         /// <summary>Host: seat whoever is connected now (or the pretend players when alone); tells the guests when it changed.</summary>
         internal static string[] Current(CampaignSessionHost host)
         {
             List<string> ids = host == null ? new List<string>() : FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).ToList();
-            string[] seats = CoopRules.SplitSeats(Book, ids, CoopCore.Settings.ImpersonatePlayer, SimulatedGuest.Ids);
+            string[] seats = CoopRules.SplitSeats(Book, ids, false, null);
             if (host != null && ids.Count > 0) Broadcast(host);
             return seats;
         }
@@ -39,11 +43,39 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!force && payload == _lastSent) return;
                 _lastSent = payload;
                 foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, payload);
-                SkirmishTeams.Broadcast(); // a guest who just joined gets the Skirmish teams too
                 CoopMenu.PlayersChanged();
                 Log.Info("players: " + Describe());
             }
             catch (Exception e) { Log.Error("could not send the seats", e); }
+        }
+
+        static string _countKey;
+
+        /// <summary>
+        /// Host, once a second (Invite.Tick): when the party's seats change (a new player takes a seat, or the host moves one),
+        /// the lance plan (who controls slots M1-M4) is dealt by how many seats there are (CoopRules.CountPlan). Seats are
+        /// kept through drops, so a drop or rejoin keeps the host's own arrangement. Setting SplitByPlayers.
+        /// </summary>
+        internal static void TickCountPlan()
+        {
+            try
+            {
+                CampaignSessionHost host = CampaignSessionHost.Active;
+                if (host == null || !CoopCore.Settings.SplitByPlayers) { _countKey = null; return; }
+                var here = new List<int> { 1 };
+                // The seats the party has, kept through drops (played 2026-12-12: P2 dropped mid-battle, the lance was dealt
+                // to P1, and on rejoin dealt again, losing the host's own arrangement). A drop or a rejoin deals nothing;
+                // a new player taking a seat (or a seat move) deals again. An away player's Mechs wait for them.
+                foreach (int n in Book.All().Values) if (n >= 2) here.Add(n);
+                string key = string.Join(",", here.Distinct().OrderBy(n => n).Select(n => n.ToString()).ToArray());
+                if (key == _countKey) return;
+                bool first = _countKey == null;
+                _countKey = key;
+                if (first && here.Count == 1) return; // hosting alone at the start: every Mech is P1's
+                // Owner, 2026-12-12: the PLAYERS slot plan decides who controls which Mech; it is dealt by count.
+                CoopMenu.SetPlan(CoopRules.CountPlan(here), "seats: P" + key.Replace(",", ", P"));
+            }
+            catch (Exception e) { Log.Error("could not deal the lance by the players here", e); }
         }
 
         /// <summary>Host: the player ids connected now (the host not included).</summary>
@@ -54,8 +86,34 @@ namespace Mods.BattletechUCU.Coop.Patches
                 : FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).Distinct().ToList();
         }
 
+        static readonly System.Reflection.MethodInfo HandOffInProgressMethod =
+            HarmonyLib.AccessTools.Method(typeof(CampaignSessionHost), "HandOffInProgress");
+
         /// <summary>
-        /// Host, COOP > PLAYERS: put a friend in seat 2-4 (swapping with whoever is connected there). They take that
+        /// Host, in battle: the players connected and in the battle now, without those UCU is still bringing in (a mid-battle
+        /// join or rejoin, queued or loading: CampaignSessionHost.HandOffInProgress). UCU gives a rejoiner their Mechs itself
+        /// when they arrive (RestoreRejoinSlots); handing one over earlier deadlocks the battle (played 2026-12-12: the next
+        /// Mech was the loading player's, so no turn could end and UCU's rejoin, which waits for a turn to end, never came).
+        /// </summary>
+        internal static List<string> InBattleIds()
+        {
+            CampaignSessionHost host = CampaignSessionHost.Active;
+            if (host == null) return new List<string>();
+            var ids = new List<string>();
+            foreach (var c in FixedLanceSplitPatch.Clients(host))
+            {
+                string id = c?.PlayerID;
+                if (string.IsNullOrEmpty(id) || id == CoopMenu.LocalId || ids.Contains(id)) continue;
+                bool arriving = false;
+                try { arriving = HandOffInProgressMethod != null && (bool)HandOffInProgressMethod.Invoke(host, new object[] { c }); }
+                catch { }
+                if (!arriving) ids.Add(id);
+            }
+            return ids;
+        }
+
+        /// <summary>
+        /// Host, PLAYERS: put a friend in seat 2-4 (swapping with whoever is connected there). They take that
         /// seat's colour and Mechs at once: the lance screen re-applies the plan every push, and in battle BattleSeats
         /// hands the Mechs over between Mech turns. Everyone is sent the new seats.
         /// </summary>
@@ -64,7 +122,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null || CampaignPermissions.IsClient || SimulatedGuest.IsSimulated(id)) return false;
+                if (host == null || CampaignPermissions.IsClient) return false;
                 if (!Book.Move(id, seat, ConnectedIds())) return false;
                 Log.Info("seats: " + CoopMenu.NameOf(id) + " moved to Player " + seat + " (" + Describe() + ")");
                 Broadcast(host, force: true);
@@ -77,8 +135,6 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static int NumberOf(string id)
         {
             if (string.IsNullOrEmpty(id)) return 0;
-            int pretend = SimulatedGuest.PlayerOf(id);
-            if (pretend != 0) return pretend;
             bool hosting = CampaignSessionHost.Active != null;
             if (hosting ? id == CoopMenu.LocalId : id == CoopMenu.KnownHostId) return 1;
             return Book.SeatOf(id);

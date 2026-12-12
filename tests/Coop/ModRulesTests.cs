@@ -1,28 +1,34 @@
 using System.Linq;
 using Mods.BattletechUCU.Coop;
-using Mods.BattletechUCU.Shared;
 using NUnit.Framework;
 
+/// <summary>The MANUAL popups: one tutorial for the whole mod, at the main menu each time the game begins (owner, 2026-12-12).</summary>
 public class ModRulesTests
 {
-    [TestCase(false, "CAMPAIGN COOP v2.4.4-5B")]
-    [TestCase(true, "CAREER COOP v2.4.4-5B")]
-    public void EachModeExplainsItsOwnRules(bool career, string title)
+    [Test]
+    public void OneTutorialTeachesTheModFromPageOne()
     {
-        var rules = CoopRules.ModRules(career, "2.4.4-5B");
-        Assert.That(rules.title, Is.EqualTo(title));
-        Assert.That(rules.text, Does.Contain("Invite to Game"));
-        Assert.That(rules.text, Does.Contain("COOP > MECHS"));
-        Assert.That(rules.text, Does.Contain("written exactly as always"), "saves stay the game's own (owner, 2026-12-11)");
-        Assert.That(rules.text, Does.Contain("pauses and hides"), "a mode without its co-op mod pauses co-op, never breaks it");
-        Assert.That(rules.text, Does.Contain("whoever sits there next"), "a seat keeps its Mechs and MechWarriors for the next occupant, in memory");
-        Assert.That(rules.text, Does.Not.Contain("'Mech"));
+        var pages = CoopRules.InfoPages("2.4.7-5B");
+        Assert.That(pages.Count, Is.GreaterThanOrEqualTo(5));
+        Assert.That(CoopRules.ManualTitle("2.4.7-5B"), Is.EqualTo("Seamless Coop v2.4.7-5B"), "every page's title: the mod and the UCU release");
+        Assert.That(pages[0].text, Does.Contain("OPEN MANUAL"), "page 1 says where the MANUAL is again");
+        string all = string.Join("\n", pages.Select(p => p.text));
+        foreach (string must in new[] { "Invite to Game", "STEAM INVITE", "DIRECT ADDRESS", "LOG", "PLAYERS", "M1", "READY", "DEPLOY", "ENTER", "nothing co-op goes into them", "WIN MISSION", "SEAMLESS COOP", "RESTOCK ALL AMMO", "KILL ON HIT" })
+            Assert.That(all, Does.Contain(must), must);
+        Assert.That(all, Does.Not.Contain("'Mech"));
     }
 
     [Test]
-    public void TheRulesNameNoKeys()
+    public void EachSectionStaysShort()
     {
-        foreach (bool career in new[] { false, true })
-            Assert.That(CoopRules.ModRules(career, "1").text, Does.Not.Match(@"\b(F\d+|PageUp|PageDown|Ctrl|Shift|press)\b"));
+        foreach (var p in CoopRules.InfoPages("1"))
+            Assert.That(p.text.Length, Is.LessThan(800), p.title);
+    }
+
+    [Test]
+    public void ThePagesNameNoKeysButEnterAndEsc()
+    {
+        foreach (var p in CoopRules.InfoPages("1"))
+            Assert.That(p.text, Does.Not.Match(@"\b(F\d+|PageUp|PageDown|Ctrl|Shift)\b"), p.title);
     }
 }

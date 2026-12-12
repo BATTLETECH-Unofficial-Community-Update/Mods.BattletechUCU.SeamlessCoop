@@ -7,6 +7,7 @@ using BattleTech.Network;
 using BattleTech.Network.Client;
 using BattleTech.Network.Server;
 using BattleTech.Network.Server.Sessions;
+using BattleTech.Save.Core;
 using BattleTech.UI;
 using HarmonyLib;
 
@@ -36,24 +37,23 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static void Tick(GameInstance game)
         {
             MainMenuLobby(game);
+            WaitingRoom.Tick(game);
             if (game.Simulation != null && game.Combat == null) AutoHost.Tick(game.Simulation);
             GuestWait.Tick();
             JoinFromGame.Tick(game);
             PlayersOverlay.Ensure();
-            SelfTest.Watch(game);
             CoopSync.TickHostMenu(game);
-            CheckOutSync.Tick(game);
-            PlanInSave.Tick(game);
+            Seats.TickCountPlan();
             BattleSeats.Tick(game);
+            KillOnHit.Tick(game.Combat);
+            RestockAmmo.Tick(game.Combat);
             while (Connected.TryDequeue(out string name)) Announce(game, CoopRules.ConnectedText(name, game.Combat != null));
             WatchLeavers(game);
             while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice);
             PartnerChanges.Tick(game);
-            DevShots.Tick(game);
-            AutoTest.Tick(game);
-            CyclePlayers.TickKeys();
-            JoinByAddress.Tick();
-            BattleLogBridge.Tick(game);
+            CoopManual.TickMainMenu();
+            BattleLog.Chat.Tick();
+            BattleLog.LogWindow.Ensure();
         }
 
         static HashSet<string> _here = new HashSet<string>();
@@ -148,7 +148,42 @@ namespace Mods.BattletechUCU.Coop.Patches
         static readonly FieldInfo PendingHost = AccessTools.Field(typeof(SteamLobby), "_pendingHost");
         static readonly FieldInfo BrowserOpened = AccessTools.Field(typeof(SteamLobby), "_browserOpened");
         internal static ulong Host;
+        /// <summary>A DIRECT ADDRESS (host:port) being waited for, as typed; null when waiting for a Steam host.</summary>
+        internal static string Address;
         internal static DateTime Since;
+        static Steamworks.CSteamID _lobby = Steamworks.CSteamID.Nil;
+        static readonly MethodInfo StartProbe = AccessTools.Method(GuestWaitStartPatch.Browser, "StartProbe");
+
+        /// <summary>Waiting for a host to load a save (a Steam invite or DIRECT ADDRESS).</summary>
+        internal static bool Waiting => Host != 0 || Address != null;
+
+        /// <summary>Who is being waited for, for PLAYERS.</summary>
+        internal static string WaitingFor => Host != 0 ? WaitingRoom.NameOfSteamId(Host) : Address;
+
+        internal static void StartedAddress(string typed)
+        {
+            if (string.IsNullOrEmpty(typed) || typed == Address) return;
+            Host = 0; Address = typed; Since = DateTime.UtcNow;
+            Log.Info("joining " + typed + " by DIRECT ADDRESS; will wait up to " + CoopCore.Settings.WaitForHostSeconds + "s for them to load a save");
+        }
+
+        /// <summary>Stay in the host's Steam lobby while waiting, so the host sees this player waiting.</summary>
+        internal static void StayIn(Steamworks.CSteamID lobby)
+        {
+            if (_lobby == lobby) return;
+            LeaveLobby();
+            lock (SteamAsyncFile.DispatchLock) Steamworks.SteamMatchmaking.JoinLobby(lobby);
+            _lobby = lobby;
+            Log.Info("waiting room: in the host's Steam lobby, so they see you waiting");
+        }
+
+        static void LeaveLobby()
+        {
+            if (_lobby == Steamworks.CSteamID.Nil) return;
+            try { lock (SteamAsyncFile.DispatchLock) Steamworks.SteamMatchmaking.LeaveLobby(_lobby); Log.Info("waiting room: left the host's Steam lobby"); }
+            catch (Exception e) { Log.Error("could not leave the host's Steam lobby", e); }
+            _lobby = Steamworks.CSteamID.Nil;
+        }
         static DateTime _retryAt;
 
         /// <summary>The Steam host this game last joined (kept after joining), for AutoRejoin.</summary>
@@ -174,7 +209,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             Log.Info("connection to the host lost: rejoining Steam host " + host + " from the main menu");
         }
 
-        internal static bool KeepWaiting(DateTime now) => Host != 0 && CoopRules.KeepWaitingForHost(Since, now, CoopCore.Settings.WaitForHostSeconds);
+        internal static bool KeepWaiting(DateTime now) => Waiting && CoopRules.KeepWaitingForHost(Since, now, CoopCore.Settings.WaitForHostSeconds);
 
         static bool _told;
 
@@ -190,14 +225,22 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             if (_retryAt == default(DateTime) || DateTime.UtcNow < _retryAt) return;
             _retryAt = default(DateTime);
-            if (CampaignPermissions.IsClient || Host == 0) return;
+            if (CampaignPermissions.IsClient || !Waiting) return;
+            if (Address != null)
+            {
+                // DIRECT ADDRESS: probe the typed address again in UCU's Join Campaign, if it is still open.
+                UnityEngine.Object browser = UnityEngine.Object.FindObjectOfType(GuestWaitStartPatch.Browser);
+                if (browser is UnityEngine.Behaviour b && b.isActiveAndEnabled) StartProbe?.Invoke(browser, new object[] { Address });
+                else { Log.Info("Join Campaign closed: stopped waiting for " + Address); Joined(); }
+                return;
+            }
             PendingHost.SetValue(null, Host); // SteamLobby.PumpJoin probes it again on the next frame
         }
 
-        internal static void Joined() { Host = 0; _retryAt = default(DateTime); _told = false; }
+        internal static void Joined() { Host = 0; Address = null; _retryAt = default(DateTime); _told = false; LeaveLobby(); }
 
         /// <summary>STOP WAITING: forget the host, including a probe SteamLobby has queued.</summary>
-        static void Stop()
+        internal static void Stop()
         {
             Joined();
             try { PendingHost.SetValue(null, 0UL); } catch (Exception e) { Log.Error("could not clear the queued join", e); }
@@ -230,7 +273,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 string target = Target.GetValue(__instance) as string;
-                if (target == null || !target.StartsWith("steam:", StringComparison.Ordinal) || !GuestWait.KeepWaiting(DateTime.UtcNow))
+                bool steam = target != null && target.StartsWith("steam:", StringComparison.Ordinal);
+                bool address = GuestWait.Address != null && Port.GetValue(__instance) is int port && port != 0;
+                if (!(steam || address) || !GuestWait.KeepWaiting(DateTime.UtcNow))
                 {
                     GuestWait.Joined();
                     return true; // UCU's "can't reach"

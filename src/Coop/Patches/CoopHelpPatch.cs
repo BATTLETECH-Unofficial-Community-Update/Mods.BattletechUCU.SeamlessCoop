@@ -40,8 +40,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
                 if (combat == null || ReferenceEquals(combat, _shownFor)) return;
                 int role;
-                if (CyclePlayers.Active(combat)) role = 0;
-                else if (combat.NetworkGameInstance != null && combat.NetworkGameInstance.IsCoopCombat)
+                if (combat.NetworkGameInstance != null && combat.NetworkGameInstance.IsCoopCombat)
                     role = CampaignSessionHost.Active != null ? 1 : Math.Max(2, Seats.NumberOf(CoopMenu.LocalId));
                 else return;
                 _shownFor = combat;
@@ -54,13 +53,56 @@ namespace Mods.BattletechUCU.Coop.Patches
                     Log.Info("co-op battle alone: joinable line posted");
                     return;
                 }
-                Show(role == 0 ? "Co-op solo test" : "Co-op", CoopRules.HelpText(role, waiting, role == 0 ? CyclePlayers.Count : Math.Max(2, CoopMenu.Players().Count)));
+                Show("Co-op", CoopRules.HelpText(role, waiting, Math.Max(2, CoopMenu.Players().Count)));
                 Log.Info("co-op help shown (role " + role + (waiting ? ", waiting for Player 2" : "") + ")");
             }
             catch (Exception e)
             {
                 Log.Error("co-op help failed", e);
             }
+        }
+    }
+
+    /// <summary>
+    /// The MANUAL (owner, 2026-12-12: "the manual has to go back to the main menu screen as a multipage popup"): the game's
+    /// own popup, one section of CoopRules.InfoPages a page, BACK / NEXT / CLOSE. It shows by itself when the game begins
+    /// (owner, 2026-12-12: the first time the main menu appears after each start of the game); OPEN MANUAL in SEAMLESS COOP
+    /// open it again.
+    /// </summary>
+    internal static class CoopManual
+    {
+        static readonly System.Reflection.MethodInfo AddButton = AccessTools.Method(typeof(GenericPopupBuilder), "AddButton");
+        static bool _checked;
+
+        internal static void Show(int page = 0)
+        {
+            try
+            {
+                var pages = CoopRules.InfoPages(CoopCore.ModVersion);
+                if (pages.Count == 0) return;
+                page = Math.Max(0, Math.Min(page, pages.Count - 1));
+                var (title, text) = pages[page];
+                GenericPopupBuilder popup = GenericPopupBuilder.Create(CoopRules.ManualTitle(CoopCore.ModVersion), CoopRules.LeftAligned(title + "  (" + (page + 1) + "/" + pages.Count + ")\n\n" + text));
+                // AddButton(content, onPress, closeOnPress, hotkey): its last parameter is an InControl type, so by reflection.
+                int at = page;
+                if (at > 0) AddButton?.Invoke(popup, new object[] { "BACK", (Action)(() => Show(at - 1)), true, null });
+                if (at < pages.Count - 1) AddButton?.Invoke(popup, new object[] { "NEXT", (Action)(() => Show(at + 1)), true, null });
+                AddButton?.Invoke(popup, new object[] { "CLOSE", null, true, null });
+                popup.CancelOnEscape().AddFader().Render();
+            }
+            catch (Exception e) { Log.Error("could not show the MANUAL", e); }
+        }
+
+        /// <summary>When the game begins: the first time the main menu appears, the MANUAL opens by itself.</summary>
+        internal static void TickMainMenu()
+        {
+            if (_checked) return;
+            GameInstance game = UnityGameInstance.BattleTechGame;
+            if (game == null || game.Simulation != null || game.Combat != null || Unity.LoadingCurtainUp()) return;
+            if (!(UnityEngine.Object.FindObjectOfType<BattleTech.UI.MainMenu>() is BattleTech.UI.MainMenu menu) || !menu.isActiveAndEnabled) return;
+            _checked = true;
+            Log.Info("main menu: the MANUAL opens (the game began)");
+            Show();
         }
     }
 

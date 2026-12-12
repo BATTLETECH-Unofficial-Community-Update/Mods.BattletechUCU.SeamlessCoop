@@ -10,7 +10,7 @@ namespace Mods.BattletechUCU.Coop
     /// <summary>
     /// The co-op core of BattletechUCU SeamlessCoop (owner, 2026-12-11: CampaignCoop, CareerCoop and SkirmishCoop merged
     /// into it). Its Main.Init calls <see cref="Start"/>: it reads the settings, switches on the modes they name (Campaign,
-    /// Career, Skirmish; each also in COOP > OPTIONS) and applies every Harmony patch. Should an older co-op mod
+    /// Career, Skirmish) and applies every Harmony patch. Should an older co-op mod
     /// (CampaignCoop or CareerCoop) still be installed and have started first, it runs the core and this only adds its
     /// modes (<see cref="CoopModes"/>), so the game is never patched twice.
     /// </summary>
@@ -51,16 +51,11 @@ namespace Mods.BattletechUCU.Coop
                 Log.Error("settings could not be read, using defaults", e);
                 read = new ModSettings();
             }
-            // Each mode: mod.json's setting, unless switched in COOP > OPTIONS (kept in PlayerPrefs).
-            bool campaign = CoopModes.Saved(CoopMode.Campaign, read.CampaignCoop), career = CoopModes.Saved(CoopMode.Career, read.CareerCoop);
-            bool skirmish = CoopModes.SavedSkirmish(read.SkirmishCoop);
-            // Each mode's rules, in the startup NEWS popup with every other loaded BattletechUCU mod's (ModNews).
-            foreach (bool c in new[] { false, true })
-            {
-                var rules = CoopRules.ModRules(c, ModVersion);
-                ModNews.Add(c ? "CareerCoop" : "CampaignCoop", rules.title, rules.text);
-            }
-            if (skirmish) ModFlags.Set(ModFlags.SkirmishCoop);
+            // Each mode: mod.json's setting.
+            // Every mode is always available (owner, 2026-12-12); mod.json's CampaignCoop, CareerCoop, SkirmishCoop remain.
+            CoopModes.ForgetOldSwitches();
+            bool campaign = read.CampaignCoop, career = read.CareerCoop;
+            // How to use the mod is the PLAYERS' MANUAL tab (CoopRules.InfoPages), not a NEWS popup page (owner, 2026-12-12).
             string runner;
             if (!CoopModes.Join(campaign, career, modName, out runner))
             {
@@ -73,24 +68,30 @@ namespace Mods.BattletechUCU.Coop
             Settings = read;
 
             LanceSplit.UseDefaults(Settings.NewPlayersSpectate);
-            Log.Info(modName + " loaded v" + ModVersion + " | Campaign=" + campaign + " Career=" + career + " Skirmish=" + skirmish
+            Log.Info(modName + " loaded v" + ModVersion + " | Campaign=" + campaign + " Career=" + career + " (Skirmish: UCU's own)"
                      + " | NewPlayersSpectate=" + Settings.NewPlayersSpectate
                      + " | FixedLanceSplit=" + Settings.FixedLanceSplit
                      + " BattleSavesAreCoop=" + Settings.BattleSavesAreCoop
                      + " GuestCanSave=" + Settings.GuestCanSave
-                     + " ImpersonatePlayer=" + Settings.ImpersonatePlayer
                      + " ShowOwnerColors=" + Settings.ShowOwnerColors
                      + " ShowCoopHelp=" + Settings.ShowCoopHelp
                      + " GuestFullAccess=" + Settings.GuestFullAccess
-                     + " OneEditorPerMech=" + Settings.OneEditorPerMech
-                     + " MechClaimsResetEachContract=" + Settings.MechClaimsResetEachContract);
+                     + " SplitByPlayers=" + Settings.SplitByPlayers);
 
             try
             {
-                new Harmony(HarmonyId).PatchAll(_assembly);
-                Log.Info("patches applied");
+                // One class at a time (2026-12-12: one bad target in PatchAll left the whole mod unpatched): a patch that
+                // fails is logged and only its own change is missing.
+                var harmony = new Harmony(HarmonyId);
+                int applied = 0, failed = 0;
+                foreach (Type t in AccessTools.GetTypesFromAssembly(_assembly))
+                {
+                    if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0) continue;
+                    try { harmony.CreateClassProcessor(t).Patch(); applied++; }
+                    catch (Exception pe) { failed++; Log.Error("patch " + t.Name + " failed; the game runs without that one change", pe); }
+                }
+                Log.Info("patches applied: " + applied + (failed > 0 ? ", " + failed + " failed (see above)" : ""));
                 Patches.GuestShip.OpenHostOnlyButtons();
-                Patches.SkirmishMenuLabel.Install(new Harmony(HarmonyId));
             }
             catch (Exception e)
             {
@@ -99,14 +100,12 @@ namespace Mods.BattletechUCU.Coop
             }
         }
 
-        /// <summary>The name the player sees.</summary>
-        public static string ProductName => "SeamlessCoop";
     }
 
     public enum CoopMode { Campaign, Career }
 
     /// <summary>
-    /// Which co-op modes are switched on in this game (SeamlessCoop's settings, or COOP > OPTIONS). The list lives in the
+    /// Which co-op modes are switched on in this game (SeamlessCoop's settings). The list lives in the
     /// AppDomain (a plain List of strings, a type every mod shares), as the older CampaignCoop and CareerCoop kept it, so
     /// one of those still installed beside SeamlessCoop finds the running core instead of patching the game again.
     /// </summary>
@@ -146,41 +145,20 @@ namespace Mods.BattletechUCU.Coop
             }
         }
 
-        /// <summary>COOP > OPTIONS: switches a mode on or off for this game and the next (PlayerPrefs).</summary>
-        internal static void Set(CoopMode mode, bool on)
-        {
-            List<string> modes = Modes;
-            if (modes == null) { modes = new List<string>(); try { AppDomain.CurrentDomain.SetData(ModesKey, modes); } catch { } }
-            lock (modes) { modes.Remove(mode.ToString()); if (on) modes.Add(mode.ToString()); }
-            Save(PrefKey + mode, on);
-            Log.Info(mode + " co-op " + (on ? "on" : "off") + " (COOP > OPTIONS)");
-        }
-
-        /// <summary>Skirmish co-op: on is ModFlags.SkirmishCoop (COOP > PLAYERS > SKIRMISH, the hosted skirmish gate).</summary>
-        public static bool SkirmishOn => ModFlags.On(ModFlags.SkirmishCoop);
-
-        internal static void SetSkirmish(bool on)
-        {
-            try { AppDomain.CurrentDomain.SetData(ModFlags.SkirmishCoop, on); } catch { }
-            Save(PrefKey + "Skirmish", on);
-            Log.Info("Skirmish co-op " + (on ? "on" : "off") + " (COOP > OPTIONS)");
-        }
 
         const string PrefKey = "Mods.BattletechUCU.Coop.Mode.";
 
-        internal static bool Saved(CoopMode mode, bool fallback) => Load(PrefKey + mode, fallback);
-        internal static bool SavedSkirmish(bool fallback) => Load(PrefKey + "Skirmish", fallback);
-
-        static bool Load(string key, bool fallback)
+        /// <summary>Every mode is always available (owner, 2026-12-12: the MODES switches are gone): a switch an older
+        /// version kept in PlayerPrefs is forgotten so it can't keep a mode off.</summary>
+        internal static void ForgetOldSwitches()
         {
-            try { return UnityEngine.PlayerPrefs.HasKey(key) ? UnityEngine.PlayerPrefs.GetInt(key) != 0 : fallback; }
-            catch { return fallback; }
-        }
-
-        static void Save(string key, bool on)
-        {
-            try { UnityEngine.PlayerPrefs.SetInt(key, on ? 1 : 0); UnityEngine.PlayerPrefs.Save(); }
-            catch (Exception e) { Log.Error("could not keep the co-op mode switch", e); }
+            try
+            {
+                foreach (string mode in new[] { "Campaign", "Career", "Skirmish" }) // Skirmish: an old switch is forgotten too
+                    if (UnityEngine.PlayerPrefs.HasKey(PrefKey + mode)) { UnityEngine.PlayerPrefs.DeleteKey(PrefKey + mode); Log.Info(mode + " co-op: an old OFF switch was forgotten (every mode is always on)"); }
+                UnityEngine.PlayerPrefs.Save();
+            }
+            catch (Exception e) { Log.Error("could not forget the old co-op mode switches", e); }
         }
 
         /// <summary>Co-op is on for this mode in this game.</summary>
@@ -209,17 +187,14 @@ namespace Mods.BattletechUCU.Coop
     /// <summary>The "Settings" object of mod.json.</summary>
     public sealed class ModSettings
     {
-        /// <summary>Campaign co-op (was the CampaignCoop mod). Also switched in COOP > OPTIONS.</summary>
+        /// <summary>Campaign co-op (was the CampaignCoop mod).</summary>
         public bool CampaignCoop = true;
 
-        /// <summary>Career co-op (was the CareerCoop mod). Also switched in COOP > OPTIONS.</summary>
+        /// <summary>Career co-op (was the CareerCoop mod).</summary>
         public bool CareerCoop = true;
 
-        /// <summary>Skirmish co-op (was the SkirmishCoop mod): COOP > PLAYERS > SKIRMISH on the ship, and a skirmish
-        /// started while hosting is a co-op battle. Also switched in COOP > OPTIONS.</summary>
-        public bool SkirmishCoop = true;
 
-        /// <summary>E3: in co-op the lance is split by the host's plan (COOP > MECHS) with no clicks on the lance screen.</summary>
+        /// <summary>E3: in co-op the lance is split by the host's plan (PLAYERS) with no clicks on the lance screen.</summary>
         public bool FixedLanceSplit = true;
 
         /// <summary>A player who joins is a spectator (no Mechs) until the host gives them one. False: the classic split, host Mechs 1-2, friend 3-4.</summary>
@@ -231,12 +206,6 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The guest may save on the ship into their own save folder (UCU allows only the host to save).</summary>
         public bool GuestCanSave = true;
-
-        /// <summary>Solo test: while hosting with nobody connected, a fake Player 2 owns slots 3-4 on the lance screen.</summary>
-        public bool ImpersonatePlayer = false;
-
-        /// <summary>With ImpersonatePlayer: how many pretend players (1-3, Players 2-4). Each starts as a spectator.</summary>
-        public int ImpersonatedPlayers = 3;
 
         /// <summary>The most players in a session, the host included (2-4; UCU's limit is 4).</summary>
         public int MaxPlayers = 4;
@@ -263,8 +232,10 @@ namespace Mods.BattletechUCU.Coop
         /// ("Invite to Game") with no MULTIPLAYER panel.</summary>
         public bool AutoHost = true;
 
-        /// <summary>At the main menu, Steam's "Invite to Game" already works: the invite waits until you load a save.</summary>
-        public bool InviteFromMainMenu = true;
+        /// <summary>Off (owner, 2026-12-12: "main menu remains untouched", "host is in charge of starting the game up on ship or
+        /// mid mission"): the Steam lobby opens when hosting starts. On: it opens at the main menu already and an accepted
+        /// invite waits until the host loads a save.</summary>
+        public bool InviteFromMainMenu = true; // owner, 2026-12-12: "invite from menu is okay now since its just forming that connection"
 
         /// <summary>Friends who join are let in without the host approving them (banned players are still refused).</summary>
         public bool AutoAcceptJoins = true;
@@ -280,10 +251,8 @@ namespace Mods.BattletechUCU.Coop
         /// still join mid-battle and take Mechs 3-4 (UCU would refuse them until the battle ends).</summary>
         public bool HostedBattlesAreCoop = true;
 
-        /// <summary>A COOP button in the options menu (Esc): players and colours, invite, assign Mechs, win mission.</summary>
-        public bool ShowCoopMenu = true;
-
-        /// <summary>Hide UCU's MULTIPLAYER buttons for the campaign (the Esc menu, and the main menu's Campaign and Career sub-menus): COOP replaces them.</summary>
+        /// <summary>Hide UCU's MULTIPLAYER button in the Esc menu in the campaign: friends are invited from PLAYERS. The main
+        /// menu is left as the game has it (owner, 2026-12-12: "main menu remains untouched").</summary>
         public bool HideMultiplayerButton = true;
 
         /// <summary>Player 2 watches the ship's conversations but the host makes every choice.</summary>
@@ -297,26 +266,26 @@ namespace Mods.BattletechUCU.Coop
         public bool ShowPlayersOverlay = true;
 
         /// <summary>Skip the boot logos and the opening video (UCU's skip-intro, on without the launch option). The
-        /// default; the checkbox under COOP > OPTIONS > GAME changes it and is remembered (SkipIntros.cs).</summary>
+        /// default; the checkbox under SEAMLESS COOP changes it and is remembered (SkipIntros.cs).</summary>
         public bool SkipIntros = true;
-
-        /// <summary>Where the players list starts, in percent of the screen from the left and from the top. The default,
-        /// the left edge halfway down, is clear of the ship's top bar and timeline and of the battle HUD. Drag the list
-        /// to move it for this session.</summary>
-        public int PlayersOverlayLeftPercent = 1;
-        public int PlayersOverlayTopPercent = 50;
 
         /// <summary>Player 2 may use every ship screen (Mech Bay, Store, Barracks, Engineering, Star Map, contracts, events):
         /// when they connect, the host grants them everything UCU can grant a guest. Off = UCU's MULTIPLAYER checkboxes.</summary>
         public bool GuestFullAccess = true;
 
-        /// <summary>On the ship, the first player to refit or repair a Mech claims it; the other player can't change it
-        /// (each Mech is repaired by one player alone). So two players never edit the same Mech. A claim lasts while its
-        /// player is in the session.</summary>
-        public bool OneEditorPerMech = true;
+        /// <summary>The battle log (owner, 2026-12-12: the BattleLog mod merged into SeamlessCoop): every shot, hit chance,
+        /// location, damage and move, one line each, in a floating panel (src/Coop/BattleLog).</summary>
+        public bool ShowBattleLog = true;
 
-        /// <summary>With OneEditorPerMech: every claim ends when a contract starts, so after each mission either player may
-        /// take any Mech again.</summary>
-        public bool MechClaimsResetEachContract = false;
+        /// <summary>Off (owner, 2026-12-12): UCU's own ready check: each friend with a lance slot toggles READY / NOT READY
+        /// in their MISSION SETUP box and the host's button becomes DEPLOY once all are ready. On: friends count as ready.</summary>
+        public bool GuestsAlwaysReady = false;
+
+        /// <summary>When the players here change, the lance is dealt by how many there are: two players 1-2 / 3-4, four one
+        /// each (MOD7-T13, owner 2026-12-12). Off: the plan stays as the host left it (new players spectate: NewPlayersSpectate).</summary>
+        public bool SplitByPlayers = true;
+
+        /// <summary>How many lines the log keeps for one battle (the oldest go first past it): enough for the whole battle.</summary>
+        public int LogMaxLines = 50000;
     }
 }

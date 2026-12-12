@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using BattleTech;
+using BattleTech.Network.Server;
+
+using Mods.BattletechUCU.Shared;
+
+namespace Mods.BattletechUCU.Coop.Patches
+{
+    /// <summary>
+    /// CHEATS > KILL ON HIT (owner, 2026-12-12; MOD7-T38: "a toggle that says 'Kill On Hit' which means the next enemy that
+    /// takes damage from a players mech immediately dies by detonating their head and killing their pilot"). While it is on,
+    /// every enemy a players' Mech hits dies when that attack ends: a Mech loses its head and its pilot, a vehicle or turret
+    /// is destroyed. It replaced NEXT ATTACK FATAL.
+    ///
+    /// Co-op: every game plays a battle's orders out itself, so every game kills the same units at the end of the same
+    /// attack. The host's switch goes to the guests as "ccoop|kill|v1|on" / "off" (and to a friend who joins while it is on).
+    /// Host only to switch (CoopRules.CanWinMission).
+    /// </summary>
+    internal static class KillOnHit
+    {
+        internal const string OnMessage = CoopRules.SyncPrefix + "kill|v1|on";
+        internal const string OffMessage = CoopRules.SyncPrefix + "kill|v1|off";
+
+        /// <summary>The switch: on, every enemy a players' Mech hits dies.</summary>
+        internal static volatile bool On;
+
+        static CombatGameState _hooked;
+        static readonly Dictionary<int, HashSet<string>> HitBySequence = new Dictionary<int, HashSet<string>>();
+
+        /// <summary>Host: flip the switch here and on every guest.</summary>
+        internal static void Toggle(CombatGameState combat)
+        {
+            try
+            {
+                if (combat == null) return;
+                if (!WinMission.Allowed(combat)) { CoopHelp.Show("KILL ON HIT", "In a co-op battle only the host can use the cheats."); return; }
+                Hook(combat);
+                On = !On;
+                SendState();
+                BattleLog.Feed.Post(On ? "Cheat: KILL ON HIT is on: every enemy hit dies." : "Cheat: KILL ON HIT is off.");
+                Log.Info("kill on hit " + (On ? "on" : "off"));
+            }
+            catch (Exception e) { Log.Error("could not switch KILL ON HIT", e); }
+        }
+
+        /// <summary>Host: tell every guest (or one new one) where the switch is.</summary>
+        internal static void SendState(BattleTech.Network.Server.Sessions.NetworkSession only = null)
+        {
+            CampaignSessionHost host = CampaignSessionHost.Active;
+            if (host == null) return;
+            string payload = On ? OnMessage : OffMessage;
+            if (only != null) { CoopSync.Send(only, payload); return; }
+            foreach (var s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, payload);
+        }
+
+        /// <summary>Guest (any thread): true if the payload was ours.</summary>
+        internal static bool Receive(string payload)
+        {
+            if (payload == OnMessage) { On = true; Log.Info("kill on hit on (the host)"); return true; }
+            if (payload == OffMessage) { On = false; Log.Info("kill on hit off (the host)"); return true; }
+            return false;
+        }
+
+        /// <summary>Every frame: keeps the listeners on this battle; off once the battle is over.</summary>
+        internal static void Tick(CombatGameState combat)
+        {
+            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); if (CampaignSessionHost.Active != null || !BattleTech.Network.CampaignPermissions.IsClient) On = false; } return; }
+            Hook(combat);
+        }
+
+        static void Hook(CombatGameState combat)
+        {
+            if (_hooked == combat || combat?.MessageCenter == null) return;
+            _hooked = combat;
+            HitBySequence.Clear();
+            combat.MessageCenter.AddSubscriber(MessageCenterMessageType.OnAttackSequenceResolveDamage, OnResolve);
+            combat.MessageCenter.AddSubscriber(MessageCenterMessageType.OnAttackSequenceEnd, OnSequenceEnd);
+        }
+
+        static bool Missed(int location) => location == 0 || location == 65536;
+
+        // Each hit: remember who took it (the chosen target, or another unit a stray shot struck).
+        static void OnResolve(MessageCenterMessage message)
+        {
+            try
+            {
+                if (!On || !(message is AttackSequenceResolveDamageMessage m)) return;
+                WeaponHitInfo info = m.hitInfo;
+                if (info.hitLocations == null) return;
+                if (!HitBySequence.TryGetValue(info.attackSequenceId, out var hit)) HitBySequence[info.attackSequenceId] = hit = new HashSet<string>();
+                for (int i = 0; i < info.hitLocations.Length; i++)
+                {
+                    if (Missed(info.hitLocations[i])) continue;
+                    string stray = info.secondaryTargetIds != null && i < info.secondaryTargetIds.Length ? info.secondaryTargetIds[i] : null;
+                    hit.Add(string.IsNullOrEmpty(stray) ? info.targetId : stray);
+                }
+            }
+            catch (Exception e) { Log.Error("kill on hit: could not read a hit", e); }
+        }
+
+        // The attack is over: every enemy a players' Mech hit dies.
+        static void OnSequenceEnd(MessageCenterMessage message)
+        {
+            try
+            {
+                if (!(message is AttackSequenceEndMessage m) || _hooked == null) return;
+                if (!HitBySequence.TryGetValue(m.sequenceId, out var hit)) return;
+                HitBySequence.Remove(m.sequenceId);
+                if (!On) return;
+                CombatGameState combat = _hooked;
+                AttackDirector.AttackSequence seq = combat.AttackDirector?.GetAttackSequence(m.sequenceId);
+                if (seq?.attacker == null || seq.attacker.team != combat.LocalPlayerTeam || seq.attacker.UnitType != UnitType.Mech) return; // a players' Mech
+                foreach (string guid in hit)
+                {
+                    if (!(combat.FindCombatantByGUID(guid) is AbstractActor target) || target.IsDead || target.IsFlaggedForDeath) continue;
+                    if (target.team == null || !combat.HostilityMatrix.IsLocalPlayerEnemy(target.team)) continue;
+                    Kill(target);
+                    Log.Info("kill on hit: " + seq.attacker.DisplayName + " killed " + target.DisplayName);
+                }
+            }
+            catch (Exception e) { Log.Error("kill on hit failed for an attack; the battle carries on", e); }
+        }
+
+        static void Kill(AbstractActor a)
+        {
+            CombatGameState combat = a.Combat;
+            if (a is Mech mech)
+            {
+                // The head goes (its armour and structure to nothing), then the pilot, as when a head is shot off.
+                mech.StatCollection.Set<float>(mech.GetStringForArmorLocation(ArmorLocation.Head), 0f);
+                mech.StatCollection.Set<float>(mech.GetStringForStructureLocation(ChassisLocations.Head), 0f);
+                mech.GetPilot()?.KillPilot(combat.Constants, "", -1, DamageType.Unknown, null, null);
+                mech.FlagForDeath("Kill On Hit", DeathMethod.HeadDestruction, DamageType.Unknown, 1, -1, "", true);
+            }
+            else a.FlagForDeath("Kill On Hit", DeathMethod.VehicleLocationDestroyed, DamageType.Unknown, 1, -1, "", true);
+            a.HandleDeath("");
+        }
+    }
+}
+
+namespace Mods.BattletechUCU.Coop.Patches
+{
+    /// <summary>
+    /// CHEATS > RESTOCK ALL AMMO (owner, 2026-12-12; MOD7-T36): every ammo bin and every weapon's own ammo of the players'
+    /// Mechs in this battle is filled back up. Co-op: every game plays the battle out itself, so the host restocks and sends
+    /// "ccoop|ammo|v1|restock"; each guest restocks the same units. Host only to use (CoopRules.CanWinMission).
+    /// </summary>
+    internal static class RestockAmmo
+    {
+        internal const string Message = CoopRules.SyncPrefix + "ammo|v1|restock";
+        static volatile bool _pending;
+
+        internal static bool Run(CombatGameState combat)
+        {
+            try
+            {
+                if (combat == null) return false;
+                if (!WinMission.Allowed(combat)) { CoopHelp.Show("RESTOCK ALL AMMO", "In a co-op battle only the host can use the cheats."); return false; }
+                int n = Restock(combat);
+                CampaignSessionHost host = CampaignSessionHost.Active;
+                if (host != null) foreach (var s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, Message);
+                BattleLog.Feed.Post("Cheat: all ammo restocked.");
+                Log.Info("restock all ammo: " + n + " bin(s) and weapon(s) filled");
+                return true;
+            }
+            catch (Exception e) { Log.Error("RESTOCK ALL AMMO failed; the battle carries on", e); return false; }
+        }
+
+        /// <summary>Guest (any thread): true if the payload was ours; the restock runs on the next frame.</summary>
+        internal static bool Receive(string payload)
+        {
+            if (payload != Message) return false;
+            _pending = true;
+            return true;
+        }
+
+        /// <summary>Every frame in battle: a restock from the host.</summary>
+        internal static void Tick(CombatGameState combat)
+        {
+            if (!_pending) return;
+            _pending = false;
+            if (combat == null) return;
+            try { Log.Info("restock all ammo (from the host): " + Restock(combat) + " filled"); }
+            catch (Exception e) { Log.Error("could not follow the host's ammo restock", e); }
+        }
+
+        static int Restock(CombatGameState combat)
+        {
+            int n = 0;
+            foreach (AbstractActor a in combat.LocalPlayerTeam?.units ?? new System.Collections.Generic.List<AbstractActor>())
+            {
+                if (a == null || a.IsDead) continue;
+                foreach (AmmunitionBox box in a.ammoBoxes)
+                {
+                    if (box == null || box.CurrentAmmo >= box.AmmoCapacity) continue;
+                    box.StatCollection.Set<int>("CurrentAmmo", box.AmmoCapacity);
+                    n++;
+                }
+                foreach (Weapon w in a.Weapons)
+                {
+                    int cap = w?.weaponDef?.StartingAmmoCapacity ?? 0;
+                    if (cap <= 0 || w.InternalAmmo >= cap) continue;
+                    w.StatCollection.Set<int>("InternalAmmo", cap);
+                    n++;
+                }
+            }
+            return n;
+        }
+    }
+}

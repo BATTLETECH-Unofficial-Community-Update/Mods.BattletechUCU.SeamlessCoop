@@ -39,18 +39,21 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 Seats.Current(host);
+                // Deal the slots for the players here now, before the plan goes out: a deal from the next tick could
+                // arrive before this welcome's plan and be overwritten by it (played 2026-12-12: P2 kept "P1 Mechs 1-4").
+                Seats.TickCountPlan();
                 if (host != null) Seats.Broadcast(host, force: true);
                 To(session, CoopRules.EncodeHello(Version, CoopMenu.LocalId));
+                To(session, CoopRules.EncodeHost(CoopMenu.NameOf(CoopMenu.LocalId), SteamIds.Of(CoopMenu.LocalId)));
                 To(session, CoopRules.EncodeModSet(ModSet.Mine));
                 To(session, CoopRules.EncodeColours(CoopMenu.ChosenColours));
                 To(session, CoopRules.EncodePlan(LanceSplit.Plan));
-                To(session, LanceSplit.Gear.Encode());
-                CheckOutSync.Welcome(session);
+                if (KillOnHit.On) KillOnHit.SendState(session);
             }
             catch (Exception e) { Log.Error("could not send the co-op hello", e); }
         }
 
-        /// <summary>Host: the lance plan changed (ASSIGN MECHS on the ship); tell every guest so their menu agrees.</summary>
+        /// <summary>Host: the lance plan (who controls M1-M4) changed; tell every guest so their PLAYERS agrees.</summary>
         internal static void SendPlan()
         {
             try
@@ -61,19 +64,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) To(s, payload);
             }
             catch (Exception e) { Log.Error("could not send the lance plan", e); }
-        }
-
-        /// <summary>Host: a seat's Mechs or MechWarriors changed (SeatGear); tell every guest.</summary>
-        internal static void SendGear()
-        {
-            try
-            {
-                CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null) return;
-                string payload = LanceSplit.Gear.Encode();
-                foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) To(s, payload);
-            }
-            catch (Exception e) { Log.Error("could not send the seats' Mechs and MechWarriors", e); }
         }
 
         /// <summary>Host: colours changed; tell every guest.</summary>
@@ -111,6 +101,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static bool Receive(string payload)
         {
             if (payload == null || !payload.StartsWith(CoopRules.SyncPrefix, StringComparison.Ordinal)) return false;
+            if (KillOnHit.Receive(payload) || RestockAmmo.Receive(payload)) return true;
             Dictionary<string, int> colours = CoopRules.DecodeColours(payload);
             if (colours != null)
             {
@@ -124,22 +115,12 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Log.Info("the host is at the main menu; waiting in the session");
                 return true;
             }
-            if (SkirmishTeams.Receive(payload)) return true;
-            if (CheckOutSync.Receive(payload)) return true;
             Dictionary<string, int> seats = CoopRules.DecodeSeats(payload);
             if (seats != null)
             {
                 Seats.Book.Replace(seats);
                 CoopMenu.PlayersChanged();
                 Log.Info("players from the host: " + string.Join(", ", seats.OrderBy(kv => kv.Value).Select(kv => "Player " + kv.Value + " = " + kv.Key).ToArray()));
-                return true;
-            }
-            var gear = SeatGear.Decode(payload);
-            if (gear != null)
-            {
-                LanceSplit.Gear.Replace(gear);
-                CoopMenu.PlayersChanged();
-                Log.Info("seats' Mechs and MechWarriors from the host: " + gear.Count);
                 return true;
             }
             SlotOwner[] plan = CoopRules.DecodePlan(payload);
@@ -156,6 +137,15 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string mismatch = CoopRules.ModSetMismatchText(hostMods, ModSet.Mine);
                 Log.Info("host's mods: " + hostMods.Count + (mismatch == null ? ", the same as this game's" : ", different: " + mismatch.Replace("\n", " ")));
                 if (mismatch != null) Notices.Enqueue(mismatch);
+                return true;
+            }
+            string[] hostInfo = CoopRules.DecodeHost(payload);
+            if (hostInfo != null)
+            {
+                CoopMenu.KnownHostName = hostInfo[0];
+                SteamIds.Remember(CoopMenu.KnownHostId, hostInfo[1]);
+                CoopMenu.PlayersChanged();
+                Log.Info("the host is " + (hostInfo[0] ?? "unnamed") + (hostInfo[1] != null ? " (Steam id known)" : ""));
                 return true;
             }
             string[] hello = CoopRules.DecodeHello(payload);

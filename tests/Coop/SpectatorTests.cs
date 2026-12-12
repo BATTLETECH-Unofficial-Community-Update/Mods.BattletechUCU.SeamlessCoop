@@ -17,20 +17,7 @@ public class SpectatorTests
     {
         for (int slot = 0; slot < 12; slot++)
             Assert.That(LanceSplit.OwnerOf(slot, slotHasMech: true, guestConnected: true), Is.EqualTo(SlotOwner.Host));
-        Assert.That(LanceSplit.GuestSpectates(4), Is.True);
-    }
-
-    [Test]
-    public void AJoiningPlayerGetsNoSlotsInBattle() =>
-        Assert.That(CoopRules.GuestSlots(4), Is.Empty);
-
-    [Test]
-    public void GivingOneMechEndsSpectating()
-    {
-        LanceSplit.TogglePlanned(3);
-        Assert.That(LanceSplit.GuestSpectates(4), Is.False);
-        Assert.That(CoopRules.GuestSlots(4), Is.EqualTo(new[] { 3 }));
-        Assert.That(CoopRules.ConnectedText("Gun", false), Does.Contain("Player 2: 4"));
+        Assert.That(LanceSplit.Spectates(SlotOwner.Guest, 4), Is.True);
     }
 
     [Test]
@@ -38,8 +25,7 @@ public class SpectatorTests
     {
         Assert.That(CoopRules.ConnectedText("Gun", true), Does.Contain("spectate"));
         Assert.That(CoopRules.JoinableLine(), Does.Contain("spectate"));
-        Assert.That(CoopRules.HelpText(1, false), Does.Contain("spectates"));
-        Assert.That(CoopRules.HelpText(0, false), Does.Contain("spectates"));
+        Assert.That(CoopRules.HelpText(1, false), Does.Contain("watch"));
     }
 
     [Test]
@@ -49,10 +35,4 @@ public class SpectatorTests
         Assert.That(LanceSplit.Plan, Has.All.EqualTo(SlotOwner.Host));
     }
 
-    [Test]
-    public void TheClassicSplitIsStillThereWhenTurnedOff()
-    {
-        LanceSplit.UseDefaults(false);
-        Assert.That(CoopRules.GuestSlots(4), Is.EqualTo(new[] { 2, 3 }));
-    }
 }

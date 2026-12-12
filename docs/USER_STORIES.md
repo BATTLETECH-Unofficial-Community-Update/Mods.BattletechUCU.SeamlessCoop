@@ -1,0 +1,65 @@
+---
+codex: 1
+project: Mods.BattletechUCU.SeamlessCoop
+code: MOD7
+layer: stories
+status: living
+updated: 2026-12-11
+---
+<!-- GENERATED from MindAttic.Tickets/data/Tickets.db by `tickets db render`. Do not edit: this file is rewritten from the database; change stories and tickets with the tickets CLI. -->
+
+# Mods.BattletechUCU.SeamlessCoop — User Stories
+> ✅ done (shipped & tested) · 🟡 partial · ⬜ planned. Every ✅ cites the test.
+
+## Priority backlog
+_Nothing recorded yet._
+
+## Tickets
+> Permanent log of every change and fix — this repo's ticket system. Rows are append-only: never
+> delete or reword one; only move its Status (open → closed / wont-do) and fill in Ref. Status is
+> a word, not a glyph, so tickets don't count toward the story index. Keep this section last.
+
+| ID | Date | Type | Status | Summary | Ref |
+|---|---|---|---|---|---|
+| MOD7-T1 | 2026-12-11 | docs | closed | Start the permanent ticket log in the ticket database | — |
+| MOD7-T2 | 2026-12-11 | feature | open | Owner, 2026-12-11: load a save, Impersonate Player on, give Mechs to P1-P4, play switching players with F1-F4; check every player watches the host's conversations, cutscenes and videos; on the Leopard/Argo everything a player changes (Mech, MechWarrior, their equipment) is checked out to them so nobody overwrites anyone. Note whatever doesn't work and fix it in SeamlessCoop. | — |
+| MOD7-T3 | 2026-12-11 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| MOD7-T4 | 2026-12-11 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| MOD7-T5 | 2026-12-12 | feature | open | Owner, 2026-12-12: test real co-op with no second PC, VM or port forwarding: a second BATTLETECH-UCU copy (linked data, own Mods so ModTek's single-instance lock allows it) runs as a second player with its own profile id, joins the host by Direct Address 127.0.0.1 through UCU's real session, and is seated in the party like a Steam friend. | — |
+| MOD7-T6 | 2026-12-12 | feature | open | Merge BattleLog into SeamlessCoop: same FloatingPanel as PARTY, both collapse to small squares docked side by side in a corner ([L][P]); Enter opens a chat line to message other players; COOP > OPTIONS chooses which kinds of lines the log shows (all on by default); then archive the BattleLog repo and remove its wip tag | — |
+| MOD7-T7 | 2026-12-12 | feature | open | Owner 2026-12-12: the PARTY (players) panel doesn't show empty seats: only seats someone sits in (P3/P4 'open seat' rows go) | — |
+| MOD7-T8 | 2026-12-12 | feature | open | Owner 2026-12-12: in the PARTY tab, drag a Mech onto a seat to reassign it; every Mech begins with P1 (the host) | — |
+| MOD7-T9 | 2026-12-12 | feature | open | Owner 2026-12-12: BATTLETECH UCU NEWS shows one consistent set of SeamlessCoop pages (Campaign, Career and battle log are one mod now) that teaches the player from page 1 how to use the mod and what its rules are | — |
+| MOD7-T10 | 2026-12-12 | fix | open | Owner 2026-12-12: going back to the main menu adds another COOP button under CAMPAIGN (NEW LOAD CONTINUE COOP COOP) | — |
+| MOD7-T11 | 2026-12-12 | chore | open | Owner 2026-12-12: get rid of SOLO TESTING and IMPERSONATE PLAYER: two copies of the game connect directly now (tools\second-player.ps1) | — |
+| MOD7-T12 | 2026-12-12 | fix | open | Owner 2026-12-12 (played): the host's lance screen said 'UNREADY waiting for player 2'; the guest's READY is easy to miss. Guests count as ready (UCU's own ready list), so Deploy never waits on a click (owner: no one waits around) | — |
+| MOD7-T13 | 2026-12-12 | feature | open | Owner 2026-12-12: assume on a 2-player game P1 gets Mechs 1-2 and P2 gets 3-4; with four players every Mech goes to one player | — |
+| MOD7-T14 | 2026-12-12 | fix | open | Owner 2026-12-12 (played): both players opened the same Mech in the Mech Lab at once. Opening a Mech checks it out; while someone else has it, the buttons that open it are disabled (check-out/check-in) | — |
+| MOD7-T15 | 2026-12-12 | fix | open | Owner 2026-12-12 (played): the Mech Lab's storage must not show weapons and equipment another player has put on a Mech they are still building (not yet confirmed) | — |
+| MOD7-T16 | 2026-12-12 | feature | open | Owner 2026-12-12 (played): 'it all worked so weird': examine the UI limits of UCU's co-op, let both players play around freely and make anything go for anyone: no 'Host has a popup open' style refusals | — |
+| MOD7-T17 | 2026-12-12 | chore | open | Owner 2026-12-12 (plan approved): UCU's multiplayer is the engine; ownership = UCU slot owners (default deal by player count once, then UCU's OWNER popup) + CoopUnitMap in battle (host reassigns in SKULL MENU > CONTACTS); UCU's own ship rules; COOP window, seat gear, claims, check-outs, last-change-wins and the solo-test stack removed; COMMS renamed SKULL MENU | — |
+| MOD7-T18 | 2026-12-12 | feature | open | Restore the COOP screen on the slot-plan model | — |
+| MOD7-T19 | 2026-12-12 | chore | open | Take Skirmish out of SeamlessCoop entirely; Campaign and Career only | — |
+| MOD7-T20 | 2026-12-12 | feature | open | Battle log as its own window: lower left, resizable, hideable; SKULL MENU > SETTINGS shows it again | — |
+| MOD7-T21 | 2026-12-12 | feature | open | MANUAL back on the main menu as a multi-page popup | — |
+| MOD7-T22 | 2026-12-12 | feature | open | SEAMLESS COOP tab in the game's Settings menu, under DIFFICULTY, holding the mod's settings | — |
+| MOD7-T23 | 2026-12-12 | feature | open | SKULL MENU is only the party menu: icon parks in any corner, opens at top center | — |
+| MOD7-T24 | 2026-12-12 | fix | open | Leaving DIRECT ADDRESS (UCU's browser) redraws the proper main menu | — |
+| MOD7-T25 | 2026-12-12 | feature | open | Main-menu waiting room: party in PLAYERS via STEAM INVITE / DIRECT ADDRESS | — |
+| MOD7-T26 | 2026-12-12 | feature | open | SeamlessCoop chat supersedes the game's chat | — |
+| MOD7-T27 | 2026-12-12 | feature | open | SEAMLESS COOP: one stand-alone main-menu menu for everything (no tab in Settings) | — |
+| MOD7-T28 | 2026-12-12 | feature | open | Chat and PLAYERS only on the ship and in missions | — |
+| MOD7-T29 | 2026-12-12 | chore | open | Remove dead code left by today's changes of direction | — |
+| MOD7-T30 | 2026-12-12 | feature | open | CHEATS: NEXT ATTACK FATAL | — |
+| MOD7-T31 | 2026-12-12 | feature | open | PARTY opens as a centred popup like SEAMLESS COOP | — |
+| MOD7-T32 | 2026-12-12 | feature | open | PLAYERS drag: a line shows where the slot drops | — |
+| MOD7-T33 | 2026-12-12 | feature | open | Icons side by side upper right; log see-through, handles on hover; log settings only the toggle | — |
+| MOD7-T34 | 2026-12-12 | fix | open | PLAYERS: YOUR ADDRESS shows on one screen, not another | — |
+| MOD7-T35 | 2026-12-12 | fix | open | CHEATS: 3 buttons a row with gaps; one click runs | — |
+| MOD7-T36 | 2026-12-12 | feature | open | CHEATS: RESTOCK ALL AMMO | — |
+| MOD7-T37 | 2026-12-12 | docs | open | Rewrite the opening MANUAL popups; title 'Seamless Coop v<UCU release>' | — |
+| MOD7-T38 | 2026-12-12 | feature | open | CHEATS: KILL ON HIT toggle replaces NEXT ATTACK FATAL | — |
+| MOD7-T39 | 2026-12-12 | docs | open | README version history and a GitHub Page | — |
+| MOD7-T40 | 2026-12-12 | feature | open | Invite from the main menu: the party forms there and survives the host's save load | — |
+| MOD7-T41 | 2026-12-12 | docs | open | Document the code and README for easy extension | — |
+| MOD7-T42 | 2026-12-12 | docs | open | InternetDadCo.md: a prompt for porting the mod's features into UCU itself | — |

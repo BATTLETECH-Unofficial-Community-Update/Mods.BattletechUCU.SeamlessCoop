@@ -25,20 +25,4 @@ public class TeamAndMenuTests
         Assert.That(CoopRules.ShouldResendCampaign(hosting, connected, had, same, ready, moving), Is.False);
     }
 
-    [Test]
-    public void TabsNameEveryPage()
-    {
-        string host = CoopRules.MenuTabsText(true);
-        foreach (string tab in new[] { "PLAYERS", "MECHS", "CHEATS", "OPTIONS" }) Assert.That(host, Does.Contain(tab));
-        Assert.That(CoopRules.MenuTabsText(false), Does.Not.Contain("OPTIONS"), "options are the host's");
-    }
-
-    [Test]
-    public void CheatsExplainWhenTheyAreOffered()
-    {
-        Assert.That(CoopRules.CheatsText(false, false), Does.Contain("In battle"));
-        Assert.That(CoopRules.CheatsText(true, false), Does.Contain("host"));
-        string on = CoopRules.CheatsText(true, true);
-        Assert.That(on, Does.Contain("WIN MISSION").And.Not.Contain("SKIP TO ARGO").And.Not.Contain("Ctrl"));
-    }
 }

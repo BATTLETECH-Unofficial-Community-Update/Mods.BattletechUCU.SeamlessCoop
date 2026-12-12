@@ -9,24 +9,9 @@ using NUnit.Framework;
 public class RepairAllAndActingTests
 {
     [Test]
-    public void ShipCheatsOfferRepairAll()
-    {
-        Assert.That(CoopRules.ShipCheatsText(true, false), Does.Contain("REPAIR ALL").And.Contain("In battle"));
-        Assert.That(CoopRules.ShipCheatsText(true, true), Does.Contain("host's game"));
-        Assert.That(CoopRules.ShipCheatsText(false, true), Does.Contain("full control"));
-    }
-
-    [Test]
     public void RepairedCount()
     {
         Assert.That(CoopRules.RepairedText(1), Is.EqualTo("1 Mech repaired."));
         Assert.That(CoopRules.RepairedText(6), Is.EqualTo("6 Mechs repaired."));
-    }
-
-    [Test]
-    public void ActingAsNamesThePlayer()
-    {
-        Assert.That(CoopRules.ActingAsText(1), Does.Contain("P1 (you, the host)"));
-        Assert.That(CoopRules.ActingAsText(2), Does.Contain("ACTING AS: P2"));
     }
 }

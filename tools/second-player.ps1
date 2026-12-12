@@ -11,12 +11,15 @@
 #   tools\second-player.ps1 -Launch             ...and start it
 #   tools\second-player.ps1 -Launch -AutoPlay   ...with the Auto.GamePlay bridge on ws://localhost:8081/agp
 #   tools\second-player.ps1 -Remove             delete the copy (the links only; the real game is untouched)
+#   tools\second-player.ps1 -CopyDir D:\Games\BATTLETECH-UCU-P3 -Name 'Player 3' -Launch -AutoPlay -AgpPort 8082
+#                                               a third player (each copy its own folder, name and bridge port)
 param(
     [string]$GameDir = 'D:\Games\Steam\steamapps\common\BATTLETECH-UCU',
     [string]$CopyDir = 'D:\Games\BATTLETECH-UCU-P2',
     [string]$Name = 'Player 2',
     [switch]$Launch,
     [switch]$AutoPlay,
+    [int]$AgpPort = 8081,
     [switch]$Remove
 )
 $ErrorActionPreference = 'Stop'
@@ -64,7 +67,7 @@ Write-Host "Second player copy ready: $CopyDir (plays as `"$Name`")"
 if ($Launch) {
     $exe = Join-Path $CopyDir 'BattleTech.exe'
     $log = Join-Path $CopyDir 'Player-P2.log'
-    if ($AutoPlay) { $env:BATTLETECHUCU_AGP = '1'; $env:BATTLETECHUCU_AGP_URL = 'ws://localhost:8081/agp' }
+    if ($AutoPlay) { $env:BATTLETECHUCU_AGP = '1'; $env:BATTLETECHUCU_AGP_URL = "ws://localhost:$AgpPort/agp" }
     $proc = Start-Process $exe -WorkingDirectory $CopyDir -ArgumentList '-logFile', "`"$log`"" -PassThru
     Remove-Item Env:BATTLETECHUCU_AGP, Env:BATTLETECHUCU_AGP_URL -EA SilentlyContinue
     Write-Host "Started the second player (pid $($proc.Id)); its Unity log: $log"

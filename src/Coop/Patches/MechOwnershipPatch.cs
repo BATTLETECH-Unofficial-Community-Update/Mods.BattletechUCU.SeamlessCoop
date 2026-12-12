@@ -14,8 +14,9 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// In battle, COOP > MECHS hands a Mech to a player (a click on that player's button).
-    ///  - Co-op battle: the host clicks. The host changes UCU's co-op map and sends it to the guest the same way
+    /// In battle, PLAYERS hands a Mech to a player (the host drags its slot onto them; BattleSeats does it between Mech
+    /// turns when the plan changes).
+    ///  - Co-op battle: the host drags. The host changes UCU's co-op map and sends it to the guest the same way
     ///    UCU does when a player rejoins (the guest's game adopts any map the host sends), so both games agree.
     ///    Refused while a move is resolving or while that Mech is part-way through its turn.
     ///  - Solo test (ImpersonatePlayer): hands the Mech to the other pretend player.
@@ -25,27 +26,17 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         static readonly MethodInfo SendCoopState = AccessTools.Method(typeof(CampaignSessionHost), "SendRejoinCoopState");
 
-        /// <summary>The Mech in a lance slot (0-based): UCU's slot binding in co-op, deploy order in the solo test.</summary>
+        /// <summary>The Mech in a lance slot (0-based): UCU's slot binding in co-op.</summary>
         internal static AbstractActor ActorInSlot(CombatGameState combat, int slot)
         {
-            if (CyclePlayers.Active(combat))
-            {
-                Team team = combat.LocalPlayerTeam;
-                return team != null && slot >= 0 && slot < team.units.Count ? team.units[slot] : null;
-            }
-            CoopUnitMap map = combat.NetworkGameInstance?.CoopUnitMap;
+            CoopUnitMap map = combat?.NetworkGameInstance?.CoopUnitMap;
             return map != null && map.GuidBySlot.TryGetValue(slot, out string guid) ? combat.FindActorByGUID(guid) : null;
         }
 
-        /// <summary>The player id that controls a lance Mech (solo test: the host's id or the simulated guest's), or null.</summary>
+        /// <summary>The player id that controls a lance Mech, or null.</summary>
         internal static string OwnerIdOf(CombatGameState combat, AbstractActor actor)
         {
             if (combat == null || actor == null) return null;
-            if (CyclePlayers.Active(combat))
-            {
-                int p = CyclePlayers.PlayerOf(combat, actor);
-                return p == 0 ? null : CyclePlayers.IdOf(p);
-            }
             CoopUnitMap map = combat.NetworkGameInstance?.CoopUnitMap;
             if (map == null || !combat.NetworkGameInstance.IsCoopCombat) return null;
             return map.OwnersByUnitGuid.TryGetValue(actor.GUID, out string owner) ? owner : null;
@@ -53,24 +44,13 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         /// <summary>
         /// Gives a lance Mech to a player. Co-op: host only, between moves; the new map goes to every guest the way UCU
-        /// sends it to a rejoining player, so both games agree. Solo test: the pretend player.
+        /// sends it to a rejoining player, so both games agree.
         /// </summary>
         internal static bool Assign(CombatGameState combat, AbstractActor actor, string playerId)
         {
             Team team = combat?.LocalPlayerTeam;
             if (actor == null || team == null || actor.team != team || string.IsNullOrEmpty(playerId)) return false;
             string name = CoopMenu.NameOf(playerId);
-
-            if (CyclePlayers.Active(combat))
-            {
-                int index = team.units.IndexOf(actor);
-                int pretend = SimulatedGuest.PlayerOf(playerId);
-                CyclePlayers.HandedOver[index] = pretend != 0 ? pretend : 1;
-                Tell(combat, actor, name + " controls this Mech");
-                Log.Info("solo test: " + actor.DisplayName + " given to " + name);
-                BattleLogBridge.Post(name + " takes command of " + actor.DisplayName + ".");
-                return true;
-            }
 
             NetworkGameInstance net = combat.NetworkGameInstance;
             CoopUnitMap map = net?.CoopUnitMap;
@@ -90,7 +70,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) SendCoopState.Invoke(host, new object[] { s, map });
             Tell(combat, actor, name + " controls this Mech");
             Log.Info("Mech " + (slot + 1) + " (" + actor.DisplayName + ") given to " + name + " (" + playerId + ")");
-            BattleLogBridge.Post(name + " takes command of " + actor.DisplayName + ".");
+            BattleLog.Feed.Post(name + " takes command of " + actor.DisplayName + ".");
             return true;
         }
 
@@ -104,7 +84,6 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static int PlayerOf(CombatGameState combat, AbstractActor actor)
         {
             if (combat == null || actor == null) return 0;
-            if (CyclePlayers.Active(combat)) return CyclePlayers.PlayerOf(combat, actor);
             NetworkGameInstance net = combat.NetworkGameInstance;
             CoopUnitMap map = net?.CoopUnitMap;
             if (net == null || !net.IsCoopCombat || map == null || map.SlotOwners.Count == 0) return 0;

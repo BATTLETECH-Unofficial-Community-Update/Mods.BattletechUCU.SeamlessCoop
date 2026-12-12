@@ -12,7 +12,4 @@ public class PopupLookTests
     public void BodiesAreLeftAligned() =>
         Assert.That(CoopRules.LeftAligned("a\nb"), Is.EqualTo("<align=left>a\nb</align>"));
 
-    [Test]
-    public void ColourSquaresAreShrunk() =>
-        Assert.That(CoopRules.ColourBox(0), Does.StartWith("<size=55%>").And.EndWith("</size>"));
 }

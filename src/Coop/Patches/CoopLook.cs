@@ -11,7 +11,7 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The one look every screen the mod draws shares (the COOP window and its tabs, the players list, and any menu added
+    /// The one look every screen the mod draws shares (PLAYERS and its tabs, and any menu added
     /// later), so they sit in the game as if the game drew them. Colours come from the game's own palette
     /// (<c>UIManager.UIColorRefs</c>: the gold accent, the grays, the popup back fill), the font from the game's own text
     /// (the TextMeshPro font most of its labels use, through the Unity font it was made from), and the controls follow
@@ -128,6 +128,31 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static GUIStyle Title, TabStyle, TabOn, Section, Label, Muted, MutedLine, Button, Small;
 
+        static Font _mono;
+        static bool _monoLooked;
+
+        /// <summary>
+        /// A monospace font for PLAYERS (owner, 2026-12-12: "make the font in the players window monotype so its clear
+        /// whats appearing"): Windows' own Consolas, else Lucida Console or Courier New; the game's font if none is there.
+        /// </summary>
+        internal static Font Mono
+        {
+            get
+            {
+                if (_monoLooked) return _mono ?? _font;
+                _monoLooked = true;
+                try
+                {
+                    string[] installed = Font.GetOSInstalledFontNames();
+                    string pick = new[] { "Consolas", "Lucida Console", "Courier New" }.FirstOrDefault(n => installed.Contains(n));
+                    if (pick != null) _mono = Font.CreateDynamicFontFromOSFont(pick, 16);
+                    Log.Info("PLAYERS font: " + (pick ?? "none of Consolas, Lucida Console, Courier New; the game's font"));
+                }
+                catch (Exception e) { Log.Error("could not load a monospace font; PLAYERS uses the game's font", e); }
+                return _mono ?? _font;
+            }
+        }
+
         /// <summary>Call at the top of every OnGUI that draws with this look: reads the game's palette and font, sizes the styles.</summary>
         internal static void Begin()
         {
@@ -182,14 +207,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Box(new Rect(p.x, p.y, w, len), Frame);
         }
 
-        /// <summary>A panel: the popup back fill, a thin frame and the bracket corners.</summary>
-        internal static void PanelBox(Rect r)
-        {
-            Box(r, Panel);
-            Outline(r, Line, 1);
-            Corners(r, 14 * Scale, 2 * Scale);
-        }
-
         /// <summary>One line of text in r. Too wide, it shrinks to fit (then ends in "…"); it never scrolls or blinks (TextScroll).</summary>
         internal static void Fit(Rect r, string text, GUIStyle style)
         {
@@ -202,11 +219,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             var small = new GUIStyle(style) { fontSize = Mathf.Max(1, Mathf.FloorToInt(size * TextScroll.FitScale(need, r.width))), clipping = TextClipping.Clip };
             GUI.Label(r, TextScroll.Cut(text, r.width, t => small.CalcSize(new GUIContent(t)).x), small);
         }
-
-        static TextAnchor LeftOf(TextAnchor a) =>
-            a == TextAnchor.UpperCenter || a == TextAnchor.UpperRight ? TextAnchor.UpperLeft
-            : a == TextAnchor.LowerCenter || a == TextAnchor.LowerRight ? TextAnchor.LowerLeft
-            : a == TextAnchor.UpperLeft || a == TextAnchor.LowerLeft ? a : TextAnchor.MiddleLeft;
 
         /// <summary>The text area of a button: inset so scrolling text doesn't touch the edges.</summary>
         internal static Rect Inside(Rect r) => new Rect(r.x + 8 * Scale, r.y, r.width - 16 * Scale, r.height);

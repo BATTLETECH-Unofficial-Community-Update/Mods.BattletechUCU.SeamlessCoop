@@ -72,17 +72,27 @@ namespace Mods.BattletechUCU.Coop.Patches
     [HarmonyPatch(typeof(CampaignSessionHost), nameof(CampaignSessionHost.TryResumeFromSave))]
     internal static class AnyBattleSaveOpensCoopPatch
     {
-        static void Prefix(GameInstance gameInstance, CombatGameState combat)
+        static bool Prefix(GameInstance gameInstance, CombatGameState combat, ref bool __result)
         {
             Player2Seat.ContractGuid = null;
             Player2Seat.Player2 = null;
-            if (!CoopCore.Settings.BattleSavesAreCoop || CoopCore.Settings.ImpersonatePlayer) return;
+            // A guest loads the host's battle (a join or rejoin snapshot) through the same call: that is never a save of
+            // its own to host. Played 2026-12-12: P2's rejoin wrote a record naming P2 host, UCU opened a second session
+            // on P2, and P2 dropped the moment its Mechs came back. Only a host resumes; a record a guest has (an old one
+            // naming it host) is not followed.
+            if (CampaignPermissions.IsClient)
+            {
+                Log.Info("battle loaded from the host: no co-op record written here, the host runs the session");
+                __result = false;
+                return false;
+            }
+            if (!CoopCore.Settings.BattleSavesAreCoop) return true;
             try
             {
                 string instance = gameInstance?.Simulation?.InstanceGUID;
                 string hostId = gameInstance?.ProfileManager?.ActiveSession?.ID;
                 string contract = combat?.ActiveContract?.GUID;
-                if (instance == null || string.IsNullOrEmpty(hostId) || string.IsNullOrEmpty(contract)) return;
+                if (instance == null || string.IsNullOrEmpty(hostId) || string.IsNullOrEmpty(contract)) return true;
 
                 CampaignCoopRecord existing = CampaignCoopRecord.Load(instance);
                 Player2Seat.ContractGuid = contract;
@@ -97,18 +107,20 @@ namespace Mods.BattletechUCU.Coop.Patches
                         Log.Info("battle save loaded: its co-op record was for fewer players; reopened for " + size);
                     }
                     Log.Info("battle save loaded: it has a co-op record; co-op session reopens, players take their Mechs when they join (" + CoopRules.PlanText() + ")");
-                    return;
+                    return true;
                 }
                 var record = new CampaignCoopRecord { ContractGuid = contract, HostPlayerId = hostId, MaxPlayers = CoopRules.SessionSize(CoopCore.Settings.MaxPlayers) };
                 record.Roster.Add(hostId);
                 record.LaunchOwners.AddRange(CoopRules.HostOwnsAll(hostId, CoopRules.MinLanceSlots));
                 record.Save(instance);
                 Log.Info("battle save loaded: no co-op record for this battle, wrote one; co-op session opens, you have all Mechs until the others join");
+                return true;
             }
             catch (Exception e)
             {
                 Player2Seat.ContractGuid = null;
                 Log.Error("could not open co-op for this battle save; it loads as UCU would", e);
+                return true;
             }
         }
     }
@@ -227,6 +239,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var ids = FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(p => !string.IsNullOrEmpty(p) && p != CoopMenu.LocalId).ToList();
                 if (!ids.Contains(id)) ids.Add(id);
                 Seats.Book.Seat(ids);
+                Seats.TickCountPlan(); // a new seat deals the lance now, so this player's slots below are the dealt ones
                 int seat = Seats.Book.SeatOf(id);
                 List<int> slots = seat == 0 ? new List<int>() : CoopRules.SlotsOf(LanceSplit.Seat(seat), map?.SlotOwners.Count ?? CoopRules.MinLanceSlots);
                 string hostId = Player2Seat.HostId;

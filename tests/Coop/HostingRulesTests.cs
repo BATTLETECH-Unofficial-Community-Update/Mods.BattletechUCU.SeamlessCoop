@@ -25,29 +25,12 @@ public class HostingRulesTests
     [Test] public void AGuestNeverHostsAContract() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, true, false), Is.False);
     [Test] public void NotWhenThisModesCoopModIsMissing() => Assert.That(CoopRules.ShouldHostBeforeContract(true, false, false, false), Is.False);
     [Test] public void NotWithAutoHostOff() => Assert.That(CoopRules.ShouldHostBeforeContract(false, true, false, false), Is.False);
-    [Test] public void APlayerSwitchIsOneBattleLogLine() => Assert.That(CoopRules.SwitchedPlayerLine("P3"), Is.EqualTo("Now playing as P3."));
-
-    [Test]
-    public void EveryCombinationHostsOnlyInTheOneGoodState()
-    {
-        int hosts = 0;
-        for (int bits = 0; bits < 128; bits++)
-        {
-            bool[] b = Enumerable.Range(0, 7).Select(i => (bits & (1 << i)) != 0).ToArray();
-            if (CoopRules.ShouldAutoHost(b[0], b[1], b[2], b[3], b[4], b[5], b[6])) hosts++;
-        }
-        Assert.That(hosts, Is.EqualTo(1));
-    }
 
     [Test] public void AFriendIsLetIn() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false));
     [Test] public void ABannedPlayerIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: true), Is.False);
     [Test] public void OffTheHostApprovesInMultiplayer() => Assert.That(CoopRules.ShouldAutoAccept(false, "F", banned: false), Is.False);
     [Test] public void ARequestWithoutAnIdIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "", banned: false), Is.False);
 
-    [Test] public void HostingAloneIsNotCoop() => Assert.That(CoopRules.IsCoopSession(false, 0, false), Is.False);
-    [Test] public void AConnectedFriendMakesItCoop() => Assert.That(CoopRules.IsCoopSession(false, 1, false));
-    [Test] public void APlayer2WhoDroppedMidBattleKeepsItCoop() => Assert.That(CoopRules.IsCoopSession(false, 0, true));
-    [Test] public void TheGuestsSavesAreCoop() => Assert.That(CoopRules.IsCoopSession(true, 0, false));
 
     [Test]
     public void TheHostIsToldWhoConnected()

@@ -16,10 +16,6 @@ public class BattleSaveTests
     [Test]
     public void HostOwnsEveryMechUntilPlayer2Joins() =>
         Assert.That(CoopRules.HostOwnsAll("h", 2), Is.EqualTo(new[] { "h", "h", "h", "h" }));
-    [TestCase(4, new[] { 2, 3 })]
-    [TestCase(2, new[] { 2, 3 })]
-    [TestCase(6, new[] { 2, 3, 4, 5 })]
-    public void Player2TakesThirdMechOn(int slots, int[] expected) => Assert.That(CoopRules.GuestSlots(slots), Is.EqualTo(expected));
     [TestCase("friend", "host", false, false, 0, true)]  // first to join
     [TestCase("friend", "host", false, false, 2, true)]  // a third player joins a battle that started with one friend
     [TestCase("fourth", "host", false, false, 3, false)] // four players already

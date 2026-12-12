@@ -32,7 +32,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (!CoopRules.HostedBattleIsCoop(CoopCore.Settings.HostedBattlesAreCoop, host != null,
-                        host == null ? 0 : FixedLanceSplitPatch.ClientCount(host), CoopCore.Settings.ImpersonatePlayer)) return;
+                        host == null ? 0 : FixedLanceSplitPatch.ClientCount(host), false)) return;
                 __result = true;
                 Log.Info("contract launched while hosting with nobody connected: it starts as a co-op battle, so a friend can join mid-battle");
             }

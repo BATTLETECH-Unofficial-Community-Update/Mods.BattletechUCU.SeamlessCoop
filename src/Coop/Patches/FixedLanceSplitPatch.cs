@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleTech;
@@ -11,7 +12,7 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// Host = Mechs 1-2, guest = Mechs 3-4 (or the host's plan from Esc > COOP > ASSIGN MECHS), with no clicks on the lance screen.
+    /// Host = Mechs 1-2, guest = Mechs 3-4 (or the host's plan from PLAYERS), with no clicks on the lance screen.
     ///
     /// UCU (CampaignSessionHost) keeps one owner per lance slot in its private list <c>slotOwners</c>: "" means the host,
     /// otherwise a guest's PlayerID. Every change to the mission setup goes through the private <c>PushSetup()</c>, which
@@ -48,33 +49,6 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static List<NetworkSession> Clients(CampaignSessionHost host) => ClientsRef(host) ?? new List<NetworkSession>();
 
-        /// <summary>
-        /// The lance follows the seats' gear (SeatGear): a slot whose Mech, or else MechWarrior, belongs to a seat goes to
-        /// that seat; other slots keep the plan. Each change goes through CoopMenu.SetPlanned (synced, saved, logged).
-        /// </summary>
-        static void FollowGear(CampaignSetupState setup)
-        {
-            if (setup.slots == null || LanceSplit.Gear.IsEmpty) return;
-            SimGameState sim = UnityGameInstance.BattleTechGame?.Simulation;
-            foreach (CampaignSetupSlot slot in setup.slots)
-            {
-                if (slot == null || slot.slot < 0 || slot.slot >= CoopRules.MinLanceSlots) continue;
-                string pilotId = PilotIdOf(sim, slot.pilotGuid);
-                int planned = (int)LanceSplit.Planned(slot.slot);
-                int want = LanceSplit.Gear.SlotSeat(slot.mechGuid, pilotId, planned);
-                if (want >= 1 && want != planned) CoopMenu.SetPlanned(slot.slot, LanceSplit.Seat(want));
-            }
-        }
-
-        /// <summary>The pilot ID (kept in saves) of the MechWarrior with this Pilot.GUID (which may not be), from the roster.</summary>
-        internal static string PilotIdOf(SimGameState sim, string pilotGuid)
-        {
-            if (sim == null || string.IsNullOrEmpty(pilotGuid)) return null;
-            foreach (Pilot p in sim.PilotRoster) if (p?.GUID == pilotGuid) return p.pilotDef?.Description?.Id;
-            Pilot commander = sim.Commander;
-            return commander?.GUID == pilotGuid ? commander.pilotDef?.Description?.Id : null;
-        }
-
         static void Prefix(CampaignSessionHost __instance)
         {
             if (!CoopCore.Settings.FixedLanceSplit || !CoopModes.OnForCurrentGame()) return; // co-op paused here: this mode's co-op mod isn't installed (CoopModes)
@@ -84,7 +58,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (setup == null || setup.launching) return; // owners are frozen once launch starts
 
                 if (ClientsRef(__instance) == null) return;
-                FollowGear(setup);
                 string[] seats = Seats.Current(__instance); // Players 2-4 by seat; the pretend ones when alone
 
                 // Every slot gets an owner, filled or not, so a Mech dropped into slot 3 later is already the guest's.
@@ -99,11 +72,46 @@ namespace Mods.BattletechUCU.Coop.Patches
                     string text = "lance split applied: " + CoopRules.PlanText() + " | seats=" + string.Join(",", seats.Select(s => s ?? "-").ToArray()) + " | contract=" + setup.contract;
                     if (text != _lastLogged) { Log.Info(text); _lastLogged = text; }
                 }
+
+                // Nobody waits on a click (MOD7-T12, owner 2026-12-12: the host saw "UNREADY waiting for player 2"): every
+                // connected guest is on UCU's own ready list, so DEPLOY is never held for a READY a friend didn't see.
+                HashSet<string> readyNow = ReadyRef(__instance);
+                if (readyNow != null)
+                {
+                    var add = CoopRules.ReadyToAdd(readyNow, Clients(__instance).Select(c => c?.PlayerID).ToList(), CoopCore.Settings.GuestsAlwaysReady);
+                    if (add.Count > 0)
+                    {
+                        foreach (string id in add) readyNow.Add(id);
+                        setup.revision++;
+                        Log.Info("lance: " + add.Count + " guest(s) ready (GuestsAlwaysReady): DEPLOY doesn't wait for them");
+                    }
+                }
             }
             catch (System.Exception e)
             {
                 Log.Error("lance split failed; UCU's own assignment is used", e);
             }
+        }
+    }
+
+    /// <summary>
+    /// UCU's own OWNER popup on the lance screen (CampaignLanceSetup.OnOwnerClicked -> SetSlotOwner) writes into the
+    /// PLAYERS slot plan first (owner, 2026-12-12: what PLAYERS holds decides who controls which Mech), so
+    /// FixedLanceSplitPatch's next push keeps the host's pick instead of snapping it back.
+    /// </summary>
+    [HarmonyPatch(typeof(CampaignSessionHost), nameof(CampaignSessionHost.SetSlotOwner))]
+    internal static class OwnerPopupFollowsPlanPatch
+    {
+        static void Prefix(int slot, string playerId)
+        {
+            try
+            {
+                if (slot < 0 || slot >= CoopRules.MinLanceSlots) return;
+                int seat = string.IsNullOrEmpty(playerId) || playerId == CoopMenu.LocalId ? 1 : Seats.NumberOf(playerId);
+                if (seat < 1 || seat > LanceSplit.MaxPlayers) return; // not a seated player: UCU's own choice stands this push
+                CoopMenu.SetPlanned(slot, LanceSplit.Seat(seat));
+            }
+            catch (Exception e) { Log.Error("could not take the lance screen's OWNER pick into the plan", e); }
         }
     }
 }

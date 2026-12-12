@@ -69,26 +69,6 @@ public class PartyTests
 
     // ---- seats own Mechs: any number, or none
 
-    [Test]
-    public void ASeatCanHoldManyMechsOrNone()
-    {
-        LanceSplit.SetPlanned(0, SlotOwner.Guest);
-        LanceSplit.SetPlanned(1, SlotOwner.Guest);
-        LanceSplit.SetPlanned(3, SlotOwner.Guest);
-        Assert.That(CoopRules.SeatHoldsText(2), Is.EqualTo("Mechs 1, 2, 4"));
-        Assert.That(CoopRules.SeatHoldsText(1), Is.EqualTo("Mech 3"));
-        Assert.That(CoopRules.SeatHoldsText(3), Is.EqualTo("Spectator"));
-    }
-
-    [Test]
-    public void ShareEvenlyDealsTheMechsInTurn()
-    {
-        Assert.That(CoopRules.PlanLetters(CoopRules.SharedPlan(new[] { 1, 2 })).Substring(0, 4), Is.EqualTo("HGHG"));
-        Assert.That(CoopRules.PlanLetters(CoopRules.SharedPlan(new[] { 4, 2, 1, 3 })).Substring(0, 4), Is.EqualTo("HG34"));
-        Assert.That(CoopRules.PlanLetters(CoopRules.SharedPlan(new[] { 3 })).Substring(0, 4), Is.EqualTo("H3H3"), "the host is always dealt in");
-        Assert.That(CoopRules.PlanLetters(CoopRules.SharedPlan(new[] { 1 })).Substring(0, 4), Is.EqualTo("HHHH"));
-    }
-
     // ---- in battle: the plan decides, between turns
 
     [Test]
@@ -109,34 +89,4 @@ public class PartyTests
 
     // ---- the next step, for the host and for guests
 
-    [Test]
-    public void TheHostIsWalkedThroughFormingTheParty()
-    {
-        Assert.That(CoopRules.NextStep(false, true, false, 1, 0, 1, null).title, Is.EqualTo("OPEN YOUR PARTY"));
-        Assert.That(CoopRules.NextStep(false, false, true, 1, 0, 1, "Mechs 1-4").title, Is.EqualTo("INVITE YOUR FRIENDS"));
-        Assert.That(CoopRules.NextStep(false, false, true, 3, 0, 1, "Mechs 1-4").title, Is.EqualTo("GIVE THEM MECHS"));
-        Assert.That(CoopRules.NextStep(false, false, true, 3, 2, 1, "Mechs 1-2").title, Is.EqualTo("PARTY READY"));
-        Assert.That(CoopRules.NextStep(false, true, true, 3, 2, 1, null).title, Is.EqualTo("YOUR PARTY IS WAITING"));
-    }
-
-    [Test]
-    public void AGuestIsToldHowToJoinTheirSeatAndWhatTheyCommand()
-    {
-        Assert.That(CoopRules.NextStep(true, true, false, 1, 0, 0, null).text, Does.Contain("Invite to Game"));
-        Assert.That(CoopRules.NextStep(true, true, true, 2, 0, 2, null).title, Is.EqualTo("WAITING FOR THE HOST"));
-        var spectating = CoopRules.NextStep(true, false, true, 2, 0, 3, null);
-        Assert.That(spectating.title, Is.EqualTo("YOU ARE PLAYER 3"));
-        Assert.That(spectating.text, Does.Contain("spectating"));
-        Assert.That(CoopRules.NextStep(true, false, true, 2, 1, 2, "Mechs 3, 4").text, Does.Contain("You command Mechs 3, 4"));
-        Assert.That(CoopRules.NextStep(true, false, true, 4, 3, 0, null).title, Is.EqualTo("YOU'RE WATCHING"));
-    }
-
-    [Test]
-    public void HowToPlayExplainsSeatsJoiningAndChangingAnyTime()
-    {
-        string all = string.Join("\n", CoopRules.HowToPlay(false).Select(s => s.title + " " + s.text));
-        foreach (string topic in new[] { "SEATS", "JOINING A FRIEND", "CHANGE IT ANY TIME", "any number of Mechs, or none", "main menu" })
-            Assert.That(all, Does.Contain(topic));
-        Assert.That(all, Does.Not.Contain("Skirmish").IgnoreCase);
-    }
 }

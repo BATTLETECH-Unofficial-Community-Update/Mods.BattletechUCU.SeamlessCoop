@@ -6,9 +6,13 @@
   <PropertyGroup>
     <ModName>Mods.BattletechUCU.SeamlessCoop</ModName>
     <SharedParts></SharedParts>
-    <!-- The mods SeamlessCoop replaces, and their earlier names: removed from the game's Mods folder on deploy. -->
-    <OldModFolders>Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop</OldModFolders>
+    <!-- The mods SeamlessCoop replaces (BattleLog too, owner 2026-12-12), and their earlier names: removed from the game's Mods folder on deploy. -->
+    <OldModFolders>Mods.BattletechUCU.BattleLog;Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop</OldModFolders>
     <SharedRepo Condition="'$(SharedRepo)' == ''">$(MSBuildProjectDirectory)\..\Mods.BattletechUCU.Shared</SharedRepo>
   </PropertyGroup>
   <Import Project="$(SharedRepo)\build\Mod.targets" />
+  <ItemGroup>
+    <!-- Steamworks.NET, the game's own copy: the waiting room reads the host's Steam lobby (WaitingRoom.cs). -->
+    <Reference Include="com.rlabrecque.steamworks.net"><HintPath>$(ManagedDir)\com.rlabrecque.steamworks.net.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
 </Project>

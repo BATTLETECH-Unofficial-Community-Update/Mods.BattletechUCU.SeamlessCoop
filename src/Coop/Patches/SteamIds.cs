@@ -43,6 +43,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
+        /// <summary>A Steam id learned another way (the host sends its own to the guests): kept like a found one.</summary>
+        internal static void Remember(string playerId, string steamId)
+        {
+            if (!string.IsNullOrEmpty(playerId) && !string.IsNullOrEmpty(steamId)) Known[playerId] = steamId;
+        }
+
         static string Mine()
         {
             Type user = Type.GetType("Steamworks.SteamUser, com.rlabrecque.steamworks.net");

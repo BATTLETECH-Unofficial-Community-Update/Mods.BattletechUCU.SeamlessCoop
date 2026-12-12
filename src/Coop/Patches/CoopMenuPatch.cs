@@ -15,12 +15,9 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The COOP menu, opened from a button in the game's options menu (Esc; the same menu on the Argo, the
-    /// Leopard and in battle). Built from the game's own popup (GenericPopupBuilder). It lists the players with their
-    /// colour and Mechs, and offers: Invite Friend (Steam's invite list), the lance (pilot, Mech, owner colour), Colours (click a player to cycle their colour),
-    /// Assign Mechs (coloured buttons, one per Mech: on the ship it sets who gets which Mech for the next contract, in battle it hands a Mech over),
-    /// Impersonate Player (solo test), and in battle Win Mission (confirmed).
-    /// Colours are each player's own view (not sent to the other game).
+    /// The party's helpers (MOD7-T17, owner 2026-12-12: the COOP window is gone; UCU's MULTIPLAYER panel invites, kicks,
+    /// bans and grants permissions; PLAYERS shows the party): who is here, their names and seat colours, a game
+    /// popup, Steam's invite list and a kick.
     /// </summary>
     internal static class CoopMenu
     {
@@ -34,6 +31,8 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         /// <summary>Guest: the host's player id, from the host's hello.</summary>
         internal static volatile string KnownHostId;
+        /// <summary>Guest: the host's name, from the host (CoopRules.EncodeHost); UCU's roster has everyone but the host.</summary>
+        internal static volatile string KnownHostName;
 
         internal static void ReplaceColours(Dictionary<string, int> colours) => Colours = new Dictionary<string, int>(colours, StringComparer.Ordinal);
 
@@ -69,24 +68,21 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string hostId = KnownHostId; // from the host's hello (CoopSync)
                 var map = UnityGameInstance.BattleTechGame?.NetworkGameInstance?.CoopUnitMap;
                 if (hostId == null && map != null) hostId = map.SlotOwners.FirstOrDefault(o => !string.IsNullOrEmpty(o) && roster.All(r => r.Id != o));
-                return CoopRules.InSeatOrder(CoopRules.SessionPlayers(hostId, CampaignSessionClient.NameOfPlayer(hostId ?? ""), roster), Seats.Book.SeatOf);
+                // The host's own name first (CoopRules.EncodeHost): UCU's roster has everyone but the host (played 2026-12-12: "Host").
+                return CoopRules.InSeatOrder(CoopRules.SessionPlayers(hostId, KnownHostName ?? CampaignSessionClient.NameOfPlayer(hostId ?? ""), roster), Seats.Book.SeatOf);
             }
             var rows = host == null ? new List<CoopRules.RosterRow>()
                 : host.GetRoster().Where(r => r != null).Select(r => new CoopRules.RosterRow(r.playerId, r.handle, r.connected)).ToList();
-            bool simulate = CoopCore.Settings.ImpersonatePlayer;
-            var pretend = simulate ? Enumerable.Range(2, SimulatedGuest.Count).Select(n => (SimulatedGuest.IdOf(n), SimulatedGuest.HandleOf(n))).ToList() : null;
-            return CoopRules.InSeatOrder(CoopRules.SessionPlayers(LocalId, NameOf(LocalId), rows, pretend), Seats.NumberOf);
+            return CoopRules.InSeatOrder(CoopRules.SessionPlayers(LocalId, NameOf(LocalId), rows, null), Seats.NumberOf);
         }
 
         internal static string NameOf(string id)
         {
-            int pretendNumber = SimulatedGuest.PlayerOf(id);
-            if (pretendNumber != 0) return SimulatedGuest.HandleOf(pretendNumber);
             try
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (host != null && HostNameOf != null) return HostNameOf.Invoke(host, new object[] { id }) as string ?? id;
-                if (CampaignPermissions.IsClient) return CampaignSessionClient.NameOfPlayer(id) ?? id;
+                if (CampaignPermissions.IsClient) return (id == KnownHostId ? KnownHostName : null) ?? CampaignSessionClient.NameOfPlayer(id) ?? id;
                 return UnityGameInstance.BattleTechGame?.ProfileManager?.ActiveSession?.Callsign ?? "Player 1";
             }
             catch { return id; }
@@ -125,18 +121,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("could not read the seat colours; the defaults stay", e); }
         }
 
-        /// <summary>
-        /// COOP > PLAYERS colour button: gives a seat the next palette colour no other seat has. The host may change any
-        /// seat; a friend only their own (sent to the host as ship request "colour").
-        /// </summary>
-        internal static void NextSeatColour(int seat)
-        {
-            int now = SeatColour(seat);
-            int next = CoopRules.NextColour(now, CoopRules.OtherSeatColours(Colours, seat));
-            if (CampaignPermissions.IsClient) { GuestShip.Send("COLOUR", "colour", next.ToString()); return; }
-            SetSeatColour(seat, next, "the host");
-        }
-
         /// <summary>Host: sets a seat's colour if no other seat has it; saves it, tells the guests, redraws. False if taken.</summary>
         internal static bool SetSeatColour(int seat, int colour, string who)
         {
@@ -156,34 +140,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             CoopSync.SendColours();
             PlayersChanged();
             return true;
-        }
-
-        internal static List<int> MechsOf(string id)
-        {
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-            Team team = combat?.LocalPlayerTeam;
-            if (combat == null || team == null)
-            {
-                // On the ship: the lance plan for the players here (COOP > MECHS changes it); new players have none.
-                var players = Players();
-                CoopRules.SessionPlayer me = players.FirstOrDefault(p => p.Id == id);
-                if (players.Count < 2 || me == null) return players.Count < 2 ? new List<int> { 0, 1, 2, 3 } : new List<int>();
-                return CoopRules.ShipSlotsOf(me.Seat, players.Select(p => p.Seat).ToList());
-            }
-            var mine = new List<int>();
-            for (int slot = 0; slot < team.units.Count; slot++)
-            {
-                AbstractActor a = MechOwnership.ActorInSlot(combat, slot);
-                if (a != null && MechOwnership.OwnerIdOf(combat, a) == id) mine.Add(slot);
-            }
-            return mine;
-        }
-
-        static string PlayerList()
-        {
-            var lines = Players().Select((p, i) => CoopRules.PlayerRow(p.Name, ColourOf(p.Id, i), p.Host, MechsOf(p.Id))).ToList();
-            if (lines.Count < 2) lines.Add("Nobody has joined yet. Use INVITE FRIEND, or invite them from your Steam friends list.");
-            return string.Join("\n", lines.ToArray());
         }
 
         static GenericPopupBuilder Button(GenericPopupBuilder popup, string text, Action onPress, bool close = true)
@@ -227,191 +183,35 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("could not order the popup's buttons; they show in the game's order", e); }
         }
 
-        /// <summary>The lance, one row per Mech with its pilot, Mech and the colour of the player controlling it. Battle only.</summary>
-        static string LanceList(CombatGameState combat, List<CoopRules.SessionPlayer> players)
+        /// <summary>
+        /// Host: who controls lance slot M(slot+1) (owner, 2026-12-12: PLAYERS decides which player controls which
+        /// Mech, whoever fields the Mechs). The guests are sent the plan; the lance screen and battle follow it.
+        /// </summary>
+        internal static void SetPlanned(int slot, SlotOwner who)
         {
-            var lines = new List<string>();
-            for (int slot = 0; slot < LanceSize(combat); slot++)
-            {
-                AbstractActor a = MechOwnership.ActorInSlot(combat, slot);
-                if (a == null) continue;
-                string owner = MechOwnership.OwnerIdOf(combat, a);
-                int index = players.FindIndex(p => p.Id == owner);
-                lines.Add(CoopRules.LanceRow(slot, a.GetPilot()?.Callsign, a.Nickname, owner == null ? null : NameOf(owner), ColourOf(owner, index < 0 ? 0 : index)));
-            }
-            return lines.Count == 0 ? "(no lance Mechs)" : string.Join("\n", lines.ToArray());
+            if (CampaignPermissions.IsClient && CampaignSessionHost.Active == null) return; // the host decides
+            if (!LanceSplit.SetPlanned(slot, who)) return;
+            Log.Info("lance plan: M" + (slot + 1) + " goes to P" + (int)who + " (" + CoopRules.PlanText() + ")");
+            BattleLog.Feed.Post("M" + (slot + 1) + " is now P" + (int)who + "'s.");
+            CoopSync.SendPlan();
+            PlayersChanged();
         }
+
+        /// <summary>Host: replace the whole plan (the deal by player count). Same follow-up as SetPlanned.</summary>
+        internal static void SetPlan(SlotOwner[] plan, string why)
+        {
+            string before = CoopRules.PlanLetters(LanceSplit.Plan);
+            LanceSplit.SetPlan(plan);
+            if (CoopRules.PlanLetters(LanceSplit.Plan) == before) return;
+            Log.Info("lance plan (" + why + "): " + CoopRules.PlanText());
+            BattleLog.Feed.Post("Lance dealt (" + why + "): " + CoopRules.PlanText() + ".");
+            CoopSync.SendPlan();
+            PlayersChanged();
+        }
+
 
         internal static int LanceSize(CombatGameState combat) => Math.Min(combat?.LocalPlayerTeam?.units.Count ?? 0, 8);
 
-        /// <summary>
-        /// The main COOPERATIVE popup: a summary of the players and the lance, and one button per tab (the popup has a
-        /// single row of at most five buttons): PLAYERS, MECHS, CHEATS, OPTIONS (host), CLOSE. Every tab has BACK.
-        /// </summary>
-        internal static void Open()
-        {
-            if (CoopWindow.Open()) return; // the tabbed COOP window; the popups below are its fallback
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-            var players = Players();
-            string body = "PLAYERS\n" + PlayerList();
-            if (combat != null) body += "\n\nLANCE\n" + LanceList(combat, players);
-            else body += "\n\nLANCE (next contract)\n" + PlanList(players);
-            if (CampaignSessionHost.Active == null && !CampaignPermissions.IsClient)
-                body += "\n\nNot hosting yet: it starts by itself on the Argo/Leopard. In Steam, right-click a friend > Invite to Game.";
-
-            var buttons = new List<(string, Action)>
-            {
-                ("PLAYERS", OpenPlayers),
-                ("MECHS", OpenMechs),
-                ("CHEATS", OpenCheats),
-            };
-            if (!CampaignPermissions.IsClient) buttons.Add(("OPTIONS", OpenOptions));
-            buttons.Add(("CLOSE", null));
-            Show("COOP", body, buttons.ToArray());
-        }
-
-        /// <summary>PLAYERS tab: who is here and their colours; the host invites friends and picks colours here.</summary>
-        static void OpenPlayers()
-        {
-            bool host = !CampaignPermissions.IsClient;
-            string body = PlayerList();
-            if (CampaignSessionHost.Active == null && host)
-                body += "\n\nNot hosting yet: it starts by itself on the Argo/Leopard.";
-            if (host) body += "\n\nINVITE FRIEND opens Steam's invite list (or in Steam, right-click a friend > Invite to Game).";
-            var buttons = new List<(string, Action)>();
-            if (host) buttons.Add(("INVITE FRIEND", InviteFriend));
-            buttons.Add(("BACK", Open));
-            Show("PLAYERS", body, buttons.ToArray());
-        }
-
-        /// <summary>MECHS tab: who has which Mech. On the ship the host sets the plan for the next contract; in battle Mechs are handed over.</summary>
-        static void OpenMechs()
-        {
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-            bool host = !CampaignPermissions.IsClient;
-            if (combat == null)
-            {
-                if (host) { OpenPlan(); return; }
-                Show("MECHS", "Who gets which Mech on the next contract (the host sets this):\n\n" + PlanList(Players()), ("BACK", Open));
-                return;
-            }
-            if (CampaignSessionHost.Active != null || CyclePlayers.Active(combat)) { OpenAssign(); return; }
-            Show("MECHS", "Who controls which Mech (the host hands them over here):\n\n" + LanceList(combat, Players()), ("BACK", Open));
-        }
-
-        /// <summary>CHEATS tab: on the ship REPAIR ALL (host, or the guest with full access); in battle WIN MISSION
-        /// (the host, or alone).</summary>
-        static void OpenCheats()
-        {
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-            if (combat == null)
-            {
-                bool may = !CampaignPermissions.IsClient || GuestShip.GuestSends;
-                string ship = CoopRules.ShipCheatsText(may, CampaignPermissions.IsClient);
-                if (!may) { Show("CHEATS", ship, ("BACK", Open)); return; }
-                Show("CHEATS", ship, ("REPAIR ALL", ConfirmRepairAll), ("BACK", Open));
-                return;
-            }
-            bool allowed = WinMission.Allowed(combat);
-            string body = CoopRules.CheatsText(true, allowed);
-            if (!allowed) { Show("CHEATS", body, ("BACK", Open)); return; }
-            Show("CHEATS", body, ("WIN MISSION", ConfirmWin), ("BACK", Open));
-        }
-
-        static void ConfirmRepairAll() =>
-            Show("REPAIR ALL?", CoopRules.RepairAllConfirmText, ("REPAIR ALL", RepairAll.Run), ("CANCEL", OpenCheats));
-
-        /// <summary>The ship's lance plan, one row per slot with the colour and name of the player who gets it.</summary>
-        static string PlanList(List<CoopRules.SessionPlayer> players)
-        {
-            var pilots = PlannedPilots();
-            var lines = new List<string>();
-            for (int slot = 0; slot < CoopRules.MinLanceSlots; slot++)
-            {
-                int seat = (int)LanceSplit.Planned(slot);
-                CoopRules.SessionPlayer p = players.FirstOrDefault(x => x.Seat == seat);
-                pilots.TryGetValue(slot, out var pm);
-                lines.Add(CoopRules.LanceRow(slot, pm.pilot, pm.mech, p != null ? p.Name : "Player " + seat + " (when they join)", ColourOf(p?.Id, seat - 1)));
-            }
-            return string.Join("\n", lines.ToArray());
-        }
-
-        /// <summary>Pilots and Mechs on the lance screen, when it is open (UCU's mission setup), by slot.</summary>
-        internal static Dictionary<int, (string pilot, string mech)> PlannedPilots()
-        {
-            var result = new Dictionary<int, (string, string)>();
-            try
-            {
-                CampaignSessionHost host = CampaignSessionHost.Active;
-                CampaignSetupState setup = host == null ? null : FixedLanceSplitPatch.SetupRef(host);
-                if (setup?.slots != null)
-                    foreach (CampaignSetupSlot s in setup.slots)
-                        if (s != null && (!string.IsNullOrEmpty(s.pilot) || !string.IsNullOrEmpty(s.mech))) result[s.slot] = (s.pilot, s.mech);
-            }
-            catch (Exception e) { Log.Error("could not read the lance screen", e); }
-            return result;
-        }
-
-        /// <summary>
-        /// ASSIGN MECHS on the ship: one button per lance slot, marked with the colour of the player who will get it.
-        /// Clicking hands the slot to the other player for the next contract (the lance screen follows at once).
-        /// </summary>
-        static void OpenPlan()
-        {
-            var players = Players();
-            var pilots = PlannedPilots();
-            var buttons = new List<(string, Action)>();
-            for (int slot = 0; slot < CoopRules.MinLanceSlots; slot++)
-            {
-                int s = slot;
-                int seat = (int)LanceSplit.Planned(slot);
-                CoopRules.SessionPlayer p = players.FirstOrDefault(x => x.Seat == seat);
-                pilots.TryGetValue(slot, out var pm);
-                buttons.Add((CoopRules.PlanButton(slot, pm.pilot, ColourOf(p?.Id, seat - 1)), () =>
-                {
-                    SetPlanned(s, CoopRules.NextSeat(LanceSplit.Planned(s), Players().Select(x => x.Seat).ToList()));
-                    OpenPlan();
-                }));
-            }
-            buttons.Add(("BACK", Open));
-            Show("ASSIGN MECHS", "Click a Mech to give it to the next player. Its colour shows who gets it on the lance screen and in battle. " +
-                 "In battle, change it here too.\n\n" + PlanList(players) + "\n\n" + PlayerList(), buttons.ToArray());
-        }
-
-        /// <summary>OPTIONS tab (host): the solo test. Colours are under PLAYERS.</summary>
-        static void OpenOptions()
-        {
-            string body = "IMPERSONATE PLAYER: play every player yourself to try co-op alone. Pretend Players 2-4 start as spectators (give them Mechs under MECHS); in battle PLAY AS under the players list switches which player you are. " +
-                          "Now " + (CoopCore.Settings.ImpersonatePlayer ? "ON" : "OFF") + "; turn it on before taking a contract.";
-            var buttons = new List<(string, Action)> { (CoopCore.Settings.ImpersonatePlayer ? "IMPERSONATE PLAYER: ON" : "IMPERSONATE PLAYER: OFF", ToggleImpersonate) };
-            if (CoopCore.Settings.ImpersonatePlayer)
-            {
-                body += "\n\n" + CoopRules.ActingAsText(CyclePlayers.ActingPlayer);
-                buttons.Add(("ACT AS PLAYER " + CoopRules.NextPlayer(CyclePlayers.ActingPlayer, CyclePlayers.Count), ToggleActing));
-            }
-            buttons.Add(("BACK", Open));
-            Show("OPTIONS", body, buttons.ToArray());
-        }
-
-        /// <summary>"Impersonate Player" (ImpersonatePlayer) for this game session; mod.json keeps the default.</summary>
-        static void ToggleImpersonate()
-        {
-            CoopCore.Settings.ImpersonatePlayer = !CoopCore.Settings.ImpersonatePlayer;
-            PlayersChanged();
-            CyclePlayers.ActingPlayer = 1;
-            CyclePlayers.HandedOver.Clear();
-            Log.Info("Impersonate Player " + (CoopCore.Settings.ImpersonatePlayer ? "on: PLAY AS switches players in battle" : "off"));
-            OpenOptions();
-        }
-
-        /// <summary>On the ship while impersonating: whose Mech Bay clicks yours count as (one player per Mech, solo).</summary>
-        static void ToggleActing()
-        {
-            CyclePlayers.ActingPlayer = CoopRules.NextPlayer(CyclePlayers.ActingPlayer, CyclePlayers.Count);
-            PlayersChanged();
-            Log.Info("ship: now acting as " + CyclePlayers.NameOf(CyclePlayers.ActingPlayer) + " (one player per Mech applies between them)");
-            OpenOptions();
-        }
 
         /// <summary>Steam's in-game overlay is up (SteamUtils.IsOverlayEnabled, by reflection: the build has no Steamworks
         /// reference). Unknown counts as on, so UCU's own invite list is tried.</summary>
@@ -430,7 +230,9 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             try
             {
-                if (CampaignSessionHost.Active == null && !AutoHost.TryHost("invite button") && !SteamLobby.HostLobbyReady)
+                GameInstance game = UnityGameInstance.BattleTechGame;
+                bool atMenu = game?.Simulation == null && game?.Combat == null; // the waiting room: Steam's lobby, no session yet
+                if (!atMenu && CampaignSessionHost.Active == null && !AutoHost.TryHost("invite button") && !SteamLobby.HostLobbyReady)
                 {
                     Show("COOP", "Hosting couldn't start here. Try again on the Argo/Leopard once it has stopped moving.", ("OK", null));
                     return;
@@ -458,13 +260,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
-        /// <summary>UCU 2.4.4-5B's Blocked Players window (public static MultiplayerSettingsModule.Open). UCU opens it from the
-        /// game browser and the campaign MULTIPLAYER panel, which this mod hides, so COOP > PLAYERS offers it instead.</summary>
+        /// <summary>UCU 2.4.4-5B's Blocked Players window (public static MultiplayerSettingsModule.Open).</summary>
         internal static readonly MethodInfo BlockedPlayersOpen =
             AccessTools.Method(AccessTools.TypeByName("BattleTech.UI.MultiplayerSettingsModule"), "Open", Type.EmptyTypes);
 
         /// <summary>
-        /// Host, COOP > PLAYERS: kick a friend out of the party (they may come back on a new invite), or ban them (UCU's
+        /// Host, PLAYERS: kick a friend out of the party (they may come back on a new invite), or ban them (UCU's
         /// ban: they can't rejoin this campaign; unban in UCU's list). UCU's own CampaignJoinGate.Kick / Ban, which its
         /// MULTIPLAYER panel calls and this mod hides. A kicked or banned friend doesn't rejoin by themselves (AutoRejoin
         /// skips a kick); their seat waits, AWAY, like anyone who left.
@@ -474,7 +275,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null || CampaignPermissions.IsClient || string.IsNullOrEmpty(id) || id == LocalId || SimulatedGuest.IsSimulated(id)) return false;
+                if (host == null || CampaignPermissions.IsClient || string.IsNullOrEmpty(id) || id == LocalId) return false;
                 var gate = Player2Seat.ServerRef(host)?.JoinGate;
                 if (gate == null) { Log.Info("kick: no join gate; nothing done"); return false; }
                 string name = NameOf(id);
@@ -490,188 +291,35 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
-        internal static bool OpenBlockedPlayers()
-        {
-            try
-            {
-                if (BlockedPlayersOpen == null) return false;
-                BlockedPlayersOpen.Invoke(null, null);
-                Log.Info("blocked players: UCU's window opened");
-                return true;
-            }
-            catch (Exception e)
-            {
-                Log.Error("could not open UCU's Blocked Players window", e);
-                return false;
-            }
-        }
-
-        /// <summary>Impersonate Player on or off for this game session.</summary>
-        internal static void SetImpersonate(bool on)
-        {
-            if (CoopCore.Settings.ImpersonatePlayer == on) return;
-            CoopCore.Settings.ImpersonatePlayer = on;
-            PlayersChanged();
-            CyclePlayers.ActingPlayer = 1;
-            CyclePlayers.HandedOver.Clear();
-            Log.Info("Impersonate Player " + (on ? "on: F1-F4 or PLAY AS switch players" : "off"));
-            BattleLogBridge.Post(CoopRules.ImpersonateLine(on)); // owner, 2026-12-11: BattleLog reports it
-        }
-
-        /// <summary>On the ship while impersonating: whose Mech Bay work yours counts as.</summary>
-        internal static void SetActing(int player)
-        {
-            CyclePlayers.ActingPlayer = player >= 2 && player <= CyclePlayers.Count ? player : 1;
-            PlayersChanged();
-            Log.Info("ship: now acting as " + CyclePlayers.NameOf(CyclePlayers.ActingPlayer));
-        }
-
-        /// <summary>On the ship: who gets a lance slot in the next contract (the lance screen and the guest follow).</summary>
-        internal static void SetPlanned(int slot, SlotOwner who)
-        {
-            if (!LanceSplit.SetPlanned(slot, who)) return;
-            Log.Info("lance plan: Mech " + (slot + 1) + " goes to Player " + (int)who + " (" + CoopRules.PlanText() + ")");
-            CoopSync.SendPlan();
-            PlanInSave.Store();
-            PlayersChanged();
-        }
-
-        /// <summary>
-        /// Gives a bay Mech (pilot = false, id = MechDef.GUID) or a MechWarrior (pilot = true, id = pilot ID) to seat 1-4,
-        /// or to no seat (0). The host does it at once; a guest asks the host (ship request "gear"), which checks
-        /// SeatGear.MayGive: a player may only take an unowned one for their own seat or give back their own.
-        /// </summary>
-        internal static void GiveGear(bool pilot, string id, int seat, string label)
-        {
-            if (CampaignPermissions.IsClient)
-            {
-                GuestShip.Send("SEAT", "gear", pilot ? "p" : "m", seat.ToString(), id);
-                return;
-            }
-            if (!LanceSplit.Gear.Give(pilot, id, seat)) return;
-            Log.Info((pilot ? "MechWarrior " : "Mech ") + label + (seat == 0 ? " belongs to no seat now" : " belongs to Player " + seat));
-            BattleLogBridge.Post(CoopRules.GearLine(pilot, label, seat == 0 ? null : "P" + seat)); // owner, 2026-12-11: BattleLog reports it
-            AfterGear();
-        }
-
-        /// <summary>Host: the gear changed; tell the guests, put it in the save, redraw.</summary>
-        internal static void AfterGear()
-        {
-            CoopSync.SendGear();
-            PlanInSave.Store();
-            PlayersChanged();
-        }
-
-        /// <summary>Host: replace the whole plan (SHARE EVENLY, ALL TO PLAYER 1, a seat to spectator). Same follow-up as SetPlanned.</summary>
-        internal static void SetPlan(SlotOwner[] plan, string why)
-        {
-            string before = CoopRules.PlanLetters(LanceSplit.Plan);
-            LanceSplit.SetPlan(plan);
-            if (CoopRules.PlanLetters(LanceSplit.Plan) == before) return;
-            Log.Info("lance plan (" + why + "): " + CoopRules.PlanText());
-            CoopSync.SendPlan();
-            PlanInSave.Store();
-            PlayersChanged();
-        }
-
-        /// <summary>One button per lance Mech: each click gives it to the next player (their colour shows in the row and on the portrait).</summary>
-        static void OpenAssign()
-        {
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
-            if (combat == null) { Open(); return; }
-            var players = Players();
-            var ids = players.Select(p => p.Id).ToList();
-            var buttons = new List<(string, Action)>();
-            for (int slot = 0; slot < LanceSize(combat); slot++)
-            {
-                AbstractActor a = MechOwnership.ActorInSlot(combat, slot);
-                if (a == null) continue;
-                string owner = MechOwnership.OwnerIdOf(combat, a);
-                int index = players.FindIndex(p => p.Id == owner);
-                int s = slot;
-                buttons.Add((CoopRules.PlanButton(slot, a.GetPilot()?.Callsign, ColourOf(owner, index < 0 ? 0 : index)), () =>
-                {
-                    // Seats own the Mechs: change the plan (never to a spectator), then hand over now if it can (else BattleSeats does, between turns).
-                    int next = CoopRules.NextSeat((int)LanceSplit.Planned(s), players.Select(p => p.Seat));
-                    if (next != 0)
-                    {
-                        SetPlanned(s, LanceSplit.Seat(next));
-                        MechOwnership.Assign(combat, a, BattleSeats.IntendedOwner(combat, s));
-                    }
-                    OpenAssign();
-                }));
-            }
-            buttons.Add(("BACK", Open));
-            string body = ids.Count < 2 ? "Nobody else is here yet: invite a friend, or turn on IMPERSONATE PLAYER.\n\n" : "Click a Mech to give it to the next player.\n\n";
-            Show("ASSIGN MECHS", body + LanceList(combat, players) + "\n\n" + PlayerList(), buttons.ToArray());
-        }
-
-        static void ConfirmWin()
-        {
-            Show("WIN MISSION?",
-                "Every contract objective completes and the mission ends as a victory: results, pay, salvage and the story carry on as normal. Use it if something is stuck.\n\nIn co-op your friend's game follows yours back to the ship.",
-                ("WIN MISSION", () => WinMission.Win(UnityGameInstance.BattleTechGame?.Combat, "Cooperative menu")), ("CANCEL", OpenCheats));
-        }
     }
 
     /// <summary>
-    /// Adds a COOP button to the options menu (Esc), the way UCU adds MULTIPLAYER, and hides UCU's MULTIPLAYER button in
-    /// the campaign (HideMultiplayerButton): the mod replaces how campaign co-op is run, so two co-op buttons would only
-    /// confuse. COOP takes MULTIPLAYER's place in the list.
+    /// Hides UCU's MULTIPLAYER button in the options menu (Esc) in the campaign (HideMultiplayerButton): friends join from
+    /// PLAYERS. Nothing is added (owner, 2026-12-12: no extra co-op buttons; the mod's settings are the cog, upper right).
     /// </summary>
     [HarmonyPatch(typeof(SimGameOptionsMenu), "RefreshCampaignButtons")]
     internal static class CoopMenuButtonPatch
     {
-        static readonly FieldInfo SettingsField = AccessTools.Field(typeof(SimGameOptionsMenu), "settings");
         static readonly FieldInfo MultiplayerField = AccessTools.Field(typeof(SimGameOptionsMenu), "multiplayer");
 
-        /// <summary>For the self test: the COOP button was added, and UCU's MULTIPLAYER button hidden, at least once.</summary>
-        internal static bool Added, HidMultiplayer;
-        static readonly MethodInfo SetLabel = AccessTools.Method(typeof(SimGameOptionsMenu), "SetButtonLabel");
-        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SimGameOptionsMenu, object> Buttons =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<SimGameOptionsMenu, object>();
+        /// <summary>UCU's MULTIPLAYER button was hidden at least once.</summary>
+        internal static bool HidMultiplayer;
         static bool _failed;
 
         static void Postfix(SimGameOptionsMenu __instance, GameInstance game)
         {
-            if (!CoopCore.Settings.ShowCoopMenu || _failed || game?.Simulation == null || !CoopModes.On(game.Simulation.IsCareerMode())) return;
+            if (!CoopCore.Settings.HideMultiplayerButton || _failed || game?.Simulation == null || !CoopModes.On(game.Simulation.IsCareerMode())) return;
             try
             {
-                if (!Buttons.TryGetValue(__instance, out object button) || !Unity.Alive(button))
-                {
-                    Buttons.Remove(__instance);
-                    object settings = SettingsField.GetValue(__instance);
-                    object source = Unity.Get(settings, "gameObject");
-                    object parent = Unity.Get(Unity.Get(settings, "transform"), "parent");
-                    object copy = Unity.Instantiate(source, parent);
-                    Unity.Set(copy, "name", "uixPrfBttn_BASE_textActionButton-cooperative");
-                    object t = Unity.Get(copy, "transform");
-                    int after = (int)Unity.Call(Unity.Get(settings, "transform"), "GetSiblingIndex");
-                    Unity.Call(t, "SetSiblingIndex", after + 2); // below MULTIPLAYER
-                    button = Unity.Call(copy, "GetComponent", AccessTools.TypeByName("BattleTech.UI.HBSDOTweenButton"));
-                    object menu = __instance;
-                    Unity.OnClick(button, () =>
-                    {
-                        try { Unity.Call(menu, "ReceiveButtonPress", "Cancel"); } catch { } // closes the options menu
-                        CoopMenu.Open();
-                    });
-                    SetLabel.Invoke(null, new object[] { button, "COOP" });
-                    Buttons.Add(__instance, button);
-                    Log.Info("COOP button added to the options menu");
-                }
-                Unity.Call(Unity.Get(button, "gameObject"), "SetActive", true);
-                Added = true;
-                if (CoopCore.Settings.HideMultiplayerButton)
-                {
-                    // UCU shows it again on every refresh (RefreshCampaignButtons), so hide it after each one.
-                    object mp = MultiplayerField?.GetValue(__instance);
-                    if (Unity.Alive(mp)) { Unity.Call(Unity.Get(mp, "gameObject"), "SetActive", false); HidMultiplayer = true; }
-                }
+                // UCU shows its MULTIPLAYER again on every refresh (RefreshCampaignButtons), so hide it after each one:
+                // friends join from PLAYERS. Nothing is added to the Esc menu (its Settings has SEAMLESS COOP).
+                object mp = MultiplayerField?.GetValue(__instance);
+                if (Unity.Alive(mp)) { Unity.Call(Unity.Get(mp, "gameObject"), "SetActive", false); HidMultiplayer = true; }
             }
             catch (Exception e)
             {
                 _failed = true;
-                Log.Error("could not add the COOP button; click the players list to open COOP", e);
+                Log.Error("could not hide UCU's MULTIPLAYER button in the Esc menu", e);
             }
         }
     }
@@ -693,7 +341,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             GameInstance game = UnityGameInstance.BattleTechGame;
             SimGameState sim = game?.Simulation;
             if (sim == null || game.Combat != null || CampaignSessionHost.Active != null || CampaignPermissions.IsClient) return CampaignSessionHost.Active != null;
-            if (!CoopModes.On(sim.IsCareerMode())) return false; // that mode's co-op is off (COOP > OPTIONS > MODES)
+            if (!CoopModes.On(sim.IsCareerMode())) return false; // that mode's co-op is off (mod.json)
             if (!noWait && (sim.TravelState == SimGameTravelStatus.TRANSITION_ANIMATING || sim.IsTransitionAnimating())) return false;
             if (!ProfileReady(why, noWait)) return false;
             try
@@ -730,7 +378,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             if (CampaignProfileType == null) return true; // an older UCU: let it try
             if ((bool)AccessTools.Property(CampaignProfileType, "Ready").GetValue(null, null)) return true;
-            if (AutoTest.Running || noWait)
+            if (noWait)
             {
                 string callsign = AccessTools.Method(CampaignProfileType, "DefaultCallsign")?.Invoke(null, null) as string;
                 ProfileManager.Instance.CreateLocalProfile(string.IsNullOrEmpty(callsign) ? "Commander" : callsign);

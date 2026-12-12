@@ -85,17 +85,6 @@ public class FourPlayerTests
     }
 
     [Test]
-    public void ASlotPlannedForSomeoneAbsentIsTheHosts()
-    {
-        LanceSplit.SetPlanned(3, SlotOwner.Player4);
-        var owners = new List<string>();
-        CoopRules.ApplySplit(owners, 4, new[] { "", "a", null, null });
-        Assert.That(owners[3], Is.EqualTo(""));
-        Assert.That(CoopRules.ShipSlotsOf(1, new[] { 1, 2 }), Is.EqualTo(new[] { 0, 1, 2, 3 }));
-        Assert.That(CoopRules.ShipSlotsOf(4, new[] { 1, 2, 4 }), Is.EqualTo(new[] { 3 }));
-    }
-
-    [Test]
     public void TheTwoPlayerSplitStillWorks()
     {
         LanceSplit.UseDefaults(false);
@@ -109,25 +98,6 @@ public class FourPlayerTests
     {
         var owners = new List<string> { "x" };
         Assert.That(CoopRules.ApplySplit(owners, 4, new[] { "", null, null, null }), Is.Empty);
-        Assert.That(owners, Is.EqualTo(new[] { "x" }));
-    }
-
-    [Test]
-    public void ABattleSaveReloadsWithEachPlayersMechs()
-    {
-        LanceSplit.SetPlanned(0, SlotOwner.Player3);
-        LanceSplit.SetPlanned(2, SlotOwner.Guest);
-        var seats = new Dictionary<string, int> { ["a"] = 2, ["b"] = 3 };
-        var owners = new List<string> { "x", "x", "x", "x" };
-        Assert.That(CoopRules.RewriteOwnersBySeat(owners, new[] { "H", "a", "b" }, "H", id => seats.TryGetValue(id, out int s) ? s : 0), Is.True);
-        Assert.That(owners, Is.EqualTo(new[] { "b", "H", "a", "H" }));
-    }
-
-    [Test]
-    public void AReloadWithUnseatedPlayersKeepsUcusOwners()
-    {
-        var owners = new List<string> { "x" };
-        Assert.That(CoopRules.RewriteOwnersBySeat(owners, new[] { "H", "stranger" }, "H", id => 0), Is.False);
         Assert.That(owners, Is.EqualTo(new[] { "x" }));
     }
 
@@ -151,14 +121,6 @@ public class FourPlayerTests
         Assert.That(CoopRules.DecodeSeats(payload), Is.EqualTo(new Dictionary<string, int> { ["a"] = 2, ["b"] = 3 }));
         Assert.That(CoopRules.DecodeSeats("ccoop|plan|v1|HH"), Is.Null);
         Assert.That(CoopRules.DecodePlan(payload), Is.Null);
-    }
-
-    [Test]
-    public void PlayAsGoesRoundEveryPlayer()
-    {
-        Assert.That(new[] { 1, 2, 3, 4 }.Select(p => CoopRules.NextPlayer(p, 4)), Is.EqualTo(new[] { 2, 3, 4, 1 }));
-        Assert.That(CoopRules.NextPlayer(3, 3), Is.EqualTo(1));
-        Assert.That(CoopRules.NextPlayer(0, 4), Is.EqualTo(1));
     }
 
     [Test]
@@ -206,9 +168,9 @@ public class FourPlayerTests
     [Test]
     public void TheTextsCountEveryone()
     {
-        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-4; Players 2-4 spectate until given a Mech (COOP > MECHS)"));
+        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-4; Players 2-4 watch until given a slot (PLAYERS, the players icon)"));
         LanceSplit.SetPlanned(3, SlotOwner.Player3);
-        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-3; Player 3 has Mechs 4; Players 2, 4 spectate until given a Mech (COOP > MECHS)"));
+        Assert.That(CoopRules.LanceText(4), Is.EqualTo("Player 1 has Mechs 1-3; Player 3 has Mechs 4; Players 2, 4 watch until given a slot (PLAYERS, the players icon)"));
         Assert.That(CoopRules.GuestGetsText(true), Does.Contain("Player 3: 4").And.Contain("between Mech turns").And.Contain("spectates"));
         Assert.That(CoopRules.HelpText(1, false, 4), Does.Contain("red = P3").And.Contain("green = P4"));
     }
@@ -222,33 +184,4 @@ public class FourPlayerTests
         Assert.That(CoopRules.IsOtherCampaign("", false, "B", true), Is.False);
     }
 
-    [Test]
-    public void TheTeamIsToldOnceWhileTheHostIsAtTheMainMenu()
-    {
-        Assert.That(CoopRules.ShouldTellHostAtMenu(true, 2, false, false, false), Is.True);
-        Assert.That(CoopRules.ShouldTellHostAtMenu(true, 2, false, false, true), Is.False);
-        Assert.That(CoopRules.ShouldTellHostAtMenu(true, 0, false, false, false), Is.False);
-        Assert.That(CoopRules.ShouldTellHostAtMenu(true, 2, true, false, false), Is.False);
-        Assert.That(CoopRules.ShouldTellHostAtMenu(true, 2, false, true, false), Is.False);
-        Assert.That(CoopRules.HowToPlay(true).Any(s => s.text.Contains("everyone follows")), Is.True);
-    }
-
-    [Test]
-    public void TheSeatsMechsTravelInsideTheSave()
-    {
-        Assert.That(CoopRules.PlanTag(LanceSplit.Plan), Is.Null, "every Mech the host's: no tag, a solo save stays as it was");
-        LanceSplit.SetPlanned(1, SlotOwner.Player4);
-        LanceSplit.SetPlanned(2, SlotOwner.Guest);
-        string tag = CoopRules.PlanTag(LanceSplit.Plan);
-        Assert.That(tag, Does.StartWith("BattletechUCU_plan_H4GH"));
-        SlotOwner[] back = CoopRules.ReadPlanTag(new[] { "story_chapter_3", tag, "other" });
-        Assert.That(back.Take(4), Is.EqualTo(new[] { SlotOwner.Host, SlotOwner.Player4, SlotOwner.Guest, SlotOwner.Host }));
-    }
-
-    [Test]
-    public void ASaveWithoutTheTagHasNoPlan()
-    {
-        Assert.That(CoopRules.ReadPlanTag(new[] { "story_chapter_3" }), Is.Null);
-        Assert.That(CoopRules.ReadPlanTag(null), Is.Null);
-    }
 }

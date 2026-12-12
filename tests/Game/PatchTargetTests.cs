@@ -95,29 +95,24 @@ public class PatchTargetTests
         string[] names = Patches().Select(p => p.patch.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
         Assert.That(names, Is.EqualTo(new[]
         {
-            "AnyBattleSaveOpensCoopPatch", "CoopHelpPatch", "BindLoadedLancePatch", "BattleStartPatch",
-            "CyclePlayersNamePatch", "CyclePlayersOwnershipPatch", "FixedLanceSplitPatch", "GuestSavePatch",
+            "AnyBattleSaveOpensCoopPatch", "CoopHelpPatch", "BindLoadedLancePatch",
+            "FixedLanceSplitPatch", "GuestSavePatch",
             "NoWaitOnBattleLoadPatch", "Player2SeatAcceptPatch", "Player2SeatConnectPatch", "Player2SeatRosterPatch",
-            "OwnerColorPatch", "ReloadByRolePatch", "SimulatedGuestButtonsPatch",
-            "SimulatedGuestHandlePatch", "SimulatedGuestIsConnectedPatch",
+            "OwnerColorPatch",
             // v1.4: Steam invites, the Cooperative menu, auto-host and auto-accept
-            "AnnounceConnectedPatch", "AutoAcceptJoinPatch", "CoopMenuButtonPatch",
+            "AnnounceConnectedPatch", "AutoAcceptJoinPatch",
             "GuestWaitDonePatch", "GuestWaitRetryPatch", "GuestWaitStartPatch", "InviteTickPatch",
             "HostedBattleIsCoopPatch", "HostedBattleSeatPatch", "SyncReceivePatch", "InviteWhileHostingPatch",
-            // v2.4.3-5B: Win Mission pays the maximum; Player 2 watches conversations; no campaign MULTIPLAYER on the main menu
-            "MaxRewardsPatch", "GuestConversationClickPatch", "GuestConversationChoicePatch", "MainMenuCampaignMultiplayerPatch", "MainMenuCoopButtonPatch",
-            // pilot check-out
-            "PilotCheckoutClickPatch", "PilotCheckinSetPatch", "PilotCheckinResetPatch", "PilotCheckinClosePatch", "PilotCheckinReplyPatch",
-            "PilotHostConfirmPatch", "PilotHostDismissPatch", "PilotGuestRequestPatch",
+            // v2.4.3-5B: Win Mission pays the maximum; Player 2 watches conversations
+            "MaxRewardsPatch", "GuestConversationClickPatch", "GuestConversationChoicePatch",
             // four players: the team follows the host to another campaign or to Career
             "FollowHostToOtherCampaignPatch",
             // from v6 (merged): crew chats to the guests, notices of what the others changed
             "CrewChatMirrorPatch", "PartnerRequestPatch", "OwnRequestPatch",
             // v2.4.3-5B: UCU's co-op battle-load fixes installed at the main menu (a co-op battle-save load hung)
             "EarlyCoopLoadersPatch",
-            // v2.4.3-5B: Player 2 gets every ship screen; one editor per Mech
-            "GuestAccessPatch", "MechClaimHeldPatch", "MechClaimLabPatch", "MechClaimGuestRequestPatch", "MechClaimHostActionPatch",
-            "MechClaimGuestRefitPatch", "MechClaimGuestRepairPatch", "MechClaimHostRefitPatch", "MechClaimHostRepairPatch",
+            // v2.4.3-5B: Player 2 gets every ship screen
+            "GuestAccessPatch",
             "GuestShipRequestRouterPatch", "GuestExpenditurePatch", "GuestExpenditureButtonPatch", "GuestFormAlliancePatch",
             "GuestBreakAlliancePatch", "GuestAllianceButtonsPatch", "GuestHeraldryPatch", "GuestSaveAndQuitPatch", "GuestLoadPatch",
             // v2.4.4-5B: skip intros (UCU's SkipIntro.Enabled, on by default)
@@ -126,12 +121,17 @@ public class PatchTargetTests
             "HostLoadKeepsPartyPatch",
             // v2.4.5-5B: a dropped guest rejoins the same Steam host by itself
             "AutoRejoinPatch",
-            // a hosted skirmish is co-op only with SkirmishCoop
+            // Skirmish is UCU's own; a skirmish started while the party waits at the main menu plays alone
             "SkirmishGatePatch",
             // drop in, drop out: every contract is hosted before it starts (CONTINUE into a mission skipped the ship)
             "HostBeforeContractPatch",
-            // Skirmish from the ship: never resolved as a contract; its results go back to the ship
-            "SkirmishNeverResolvedPatch", "SkirmishBackToShipPatch",
+            // 2026-12-12: the battle log merged in from Mods.BattletechUCU.BattleLog, with chat in it (UCU's chat panel hidden)
+            "BattleLogStartPatch", "HitChanceScopePatch", "HitChancePatch",
+            "MechDamagePatch", "VehicleDamagePatch", "TurretDamagePatch", "BuildingDamagePatch", "HideUcuChatPatch",
+            // 2026-12-12: the SKULL MENU's slot plan decides; UCU's OWNER popup writes into it; the COOP buttons; a second copy on one PC
+            "OwnerPopupFollowsPlanPatch", "GuestEventChoicePatch", "CoopMenuButtonPatch",  "SecondPlayerProfilePatch", "SecondPlayerProfileSavePatch",
+            // 2026-12-12: the waiting room (MOD7-T25) and the mod's chat as the only chat (MOD7-T26)
+            "StayInHostLobbyPatch", "DirectAddressWaitPatch", "CombatChatOffPatch", "CombatChatMessagesOffPatch",
         }.OrderBy(n => n, StringComparer.Ordinal)));
     }
 
@@ -165,6 +165,20 @@ public class PatchTargetTests
         Assert.That(sync.Body.Instructions.Any(i => i.Operand is MethodReference r && r.Name == "SetClaim"), Is.True);
         TypeDefinition slot = Game.GetType("BattleTech.Network.CampaignSetupSlot");
         Assert.That(slot.Properties.Select(p => p.Name), Is.SupersetOf(new[] { "slot", "mechGuid", "pilotGuid" }));
+    }
+
+    /// <summary>
+    /// MOD7-T10 (owner, 2026-12-12: "revisiting main menu re-adds buttons"): UCU adds its MULTIPLAYER button only when the
+    /// menu has no child named "button-Multiplayer"; the mod relabels it COOP and must keep that name.
+    /// </summary>
+    [Test]
+    public void TheMainMenuCoopButtonKeepsUcusNameSoItIsAddedOnce()
+    {
+        MethodDefinition add = Game.GetType("BattleTech.UI.MainMenu").Methods.Single(m => m.Name == "AddMultiplayerButton");
+        Assert.That(add.Body.Instructions.Any(i => i.Operand as string == "button-Multiplayer"), Is.True, "UCU still checks the name");
+        bool renames = Mod.Types.SelectMany(t => new[] { t }.Concat(t.NestedTypes)).SelectMany(t => t.Methods).Where(m => m.HasBody)
+            .Any(m => m.Body.Instructions.Any(i => i.Operand as string == "button-Coop"));
+        Assert.That(renames, Is.False, "the mod never renames UCU's button");
     }
 
     /// <summary>

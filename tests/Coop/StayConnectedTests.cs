@@ -34,13 +34,6 @@ public class StayConnectedTests
         Assert.That(CoopRules.MaySaveLocally(enabled, multiplayer, campaign, saving), Is.EqualTo(expected));
 
     [Test]
-    public void ConnectionSaysNoPortForwardingWithSteam()
-    {
-        Assert.That(CoopRules.ConnectionText(true), Does.Contain("No port forwarding"));
-        Assert.That(CoopRules.ConnectionText(false), Does.Contain("start the game from Steam"));
-    }
-
-    [Test]
     public void RejoiningSaysForHowLongAndHowToStop()
     {
         string text = CoopRules.RejoiningText(300);

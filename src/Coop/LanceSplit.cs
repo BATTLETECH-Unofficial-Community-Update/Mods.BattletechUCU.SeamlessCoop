@@ -23,7 +23,7 @@ namespace Mods.BattletechUCU.Coop
     /// Ticket E3.1: the one rule for the lance split. With GuestStartsSpectating (the mod's default, NewPlayersSpectate)
     /// the host starts with every slot and a new player is a spectator until the host gives them a Mech; without it,
     /// the classic split: host = slots 0-1 (Mechs 1-2), guest = slots 2-3 (Mechs 3-4). The host changes it per slot
-    /// in COOP > MECHS (Plan).
+    /// in PLAYERS (Plan).
     /// Pure: no game types, so it is unit-tested on its own (tests/) and every patch (lance screen, save load,
     /// rejoin) asks this one function.
     /// </summary>
@@ -34,13 +34,11 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>The most players in one session (UCU's own limit): the host and three others.</summary>
         public const int MaxPlayers = 4;
 
-        /// <summary>The Mechs and MechWarriors each seat holds (kept in the save; see SeatGear).</summary>
-        public static readonly SeatGear Gear = new SeatGear();
 
         /// <summary>Seat n (1-4) as a SlotOwner; anything else is None.</summary>
         public static SlotOwner Seat(int player) => player >= 1 && player <= MaxPlayers ? (SlotOwner)player : SlotOwner.None;
 
-        /// <summary>Gives a slot to a seat for the next contract (COOP > MECHS). Returns whether it changed.</summary>
+        /// <summary>Gives a slot to a seat for the next contract (PLAYERS). Returns whether it changed.</summary>
         public static bool SetPlanned(int slotIndex, SlotOwner who)
         {
             if (slotIndex < 0 || slotIndex >= PlanSlots || who == SlotOwner.None) return false;
@@ -90,9 +88,6 @@ namespace Mods.BattletechUCU.Coop
             return plan;
         }
 
-        /// <summary>Whether the guest has no planned Mech in the first `slots` slots: they spectate.</summary>
-        public static bool GuestSpectates(int slots) => Spectates(SlotOwner.Guest, slots);
-
         /// <summary>
         /// Who gets each lance slot when a guest is connected, set in the Cooperative menu before a contract
         /// (ASSIGN MECHS on the ship). Replaced whole, never edited in place.
@@ -104,16 +99,6 @@ namespace Mods.BattletechUCU.Coop
             var next = DefaultPlan();
             if (plan != null) for (int i = 0; i < PlanSlots && i < plan.Length; i++) if (plan[i] != SlotOwner.None) next[i] = plan[i];
             _plan = next;
-        }
-
-        /// <summary>Clicking a slot in ASSIGN MECHS on the ship: it goes to the other player. Returns the new owner.</summary>
-        public static SlotOwner TogglePlanned(int slotIndex)
-        {
-            if (slotIndex < 0 || slotIndex >= PlanSlots) return SlotOwner.None;
-            var next = Plan;
-            next[slotIndex] = next[slotIndex] == SlotOwner.Host ? SlotOwner.Guest : SlotOwner.Host;
-            _plan = next;
-            return next[slotIndex];
         }
 
         /// <summary>The planned owner of a slot (with a guest connected).</summary>

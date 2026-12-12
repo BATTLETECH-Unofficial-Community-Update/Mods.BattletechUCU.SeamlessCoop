@@ -8,15 +8,11 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// A skirmish is a co-op battle only with Skirmish co-op on (pause-and-hide: with a mode off, that
-    /// mode plays as in the game).
-    ///
-    /// The skirmish screen launches with Contract.Accept, which publishes ReportContractAcceptedMessage, the message UCU's
-    /// NetworkGameInstance.OnReportContractAccepted turns into a co-op battle while the host's campaign session is up
-    /// (BeginCoopContract: unit map, MatchLaunchReady and StartGame to every guest). The party's session stays up at the
-    /// main menu, so without this gate a skirmish started with friends connected would pull them into it. Without
-    /// Skirmish co-op (ModFlags.SkirmishCoop) the handler is skipped for skirmish contracts and the host plays it alone;
-    /// campaign and career contracts are untouched.
+    /// Skirmish is left as UCU ships it (owner, 2026-12-12: "disable the skirmish mode from the whole plan, leave that
+    /// completely untouched"; SeamlessCoop is Campaign and Career only). One guard stays: the mod keeps the party's
+    /// campaign session up at the main menu, and UCU's NetworkGameInstance.OnReportContractAccepted would turn a
+    /// skirmish started then into a co-op battle that pulls the connected friends in. So for a skirmish contract that
+    /// handler is skipped and the skirmish plays alone, as it does without the mod. Campaign and Career are untouched.
     /// </summary>
     [HarmonyPatch(typeof(NetworkGameInstance), "OnReportContractAccepted")]
     internal static class SkirmishGatePatch
@@ -27,12 +23,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 var contract = (message as ReportContractAcceptedMessage)?.acceptedContract;
                 if (contract == null || !contract.ContractTypeValue.IsSkirmish) return true;
-                if (CoopModes.SkirmishOn)
-                {
-                    Log.Info("skirmish accepted while hosting: co-op battle (Skirmish co-op)");
-                    return true;
-                }
-                Log.Info("skirmish accepted: played alone (Skirmish co-op is off in COOP > OPTIONS)");
+                Log.Info("skirmish accepted: played alone (SeamlessCoop leaves Skirmish to UCU)");
                 return false;
             }
             catch (Exception e)

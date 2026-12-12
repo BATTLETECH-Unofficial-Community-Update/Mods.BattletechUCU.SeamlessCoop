@@ -63,10 +63,12 @@ namespace Mods.BattletechUCU.Coop.Patches
             return false;
         }
 
-        /// <summary>Every frame: keeps the listeners on this battle; off once the battle is over.</summary>
+        /// <summary>Every frame: keeps the listeners on this battle; off once the battle is over, on every game. The host
+        /// sends nothing then, so a guest that kept it on would kill what the host's game doesn't in the next battle (out of
+        /// step); a guest joining mid-battle gets the switch again from the host's welcome.</summary>
         internal static void Tick(CombatGameState combat)
         {
-            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); if (CampaignSessionHost.Active != null || !BattleTech.Network.CampaignPermissions.IsClient) On = false; } return; }
+            if (combat == null) { if (_hooked != null) { _hooked = null; HitBySequence.Clear(); On = false; } return; }
             Hook(combat);
         }
 

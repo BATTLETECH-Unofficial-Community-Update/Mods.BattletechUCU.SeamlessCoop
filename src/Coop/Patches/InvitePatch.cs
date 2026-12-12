@@ -192,6 +192,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static void Started(ulong host)
         {
             if (host != 0) LastHost = host;
+            Address = null; // a Steam host now: an earlier DIRECT ADDRESS wait would otherwise be probed instead (Tick)
             if (host != Host) { Host = host; Since = DateTime.UtcNow; Log.Info("joining Steam host " + host + "; will wait up to " + CoopCore.Settings.WaitForHostSeconds + "s for them to load a save"); }
         }
 

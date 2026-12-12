@@ -61,6 +61,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                     DontDestroyOnLoad(go);
                     _instance = go.AddComponent<SeamlessCoopScreen>();
                 }
+                PlayersOverlay.CancelDrag();
                 _instance._open = true;
                 _instance._players = players;
                 _instance._openedOn = PlayersOverlay.ScreenKey;
@@ -74,6 +75,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_instance == null || !_instance._open) return;
             _instance._open = false;
             _instance.Catch(false);
+            PlayersOverlay.CancelDrag();
             Log.Info((_instance._players ? "PLAYERS" : "SEAMLESS COOP") + " closed");
         }
 

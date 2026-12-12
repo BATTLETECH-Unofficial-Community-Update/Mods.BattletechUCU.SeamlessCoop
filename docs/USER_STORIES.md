@@ -63,3 +63,4 @@ _Nothing recorded yet._
 | MOD7-T40 | 2026-12-12 | feature | open | Invite from the main menu: the party forms there and survives the host's save load | — |
 | MOD7-T41 | 2026-12-12 | docs | open | Document the code and README for easy extension | — |
 | MOD7-T42 | 2026-12-12 | docs | open | InternetDadCo.md: a prompt for porting the mod's features into UCU itself | — |
+| MOD7-T43 | 2026-12-12 | fix | closed | Bug hunt: SeamlessCoop whole source | bughunt 2026-12-12: build |

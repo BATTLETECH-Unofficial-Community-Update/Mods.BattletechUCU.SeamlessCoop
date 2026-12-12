@@ -18,7 +18,8 @@ namespace Mods.BattletechUCU.Coop.BattleLog
     /// too) gets it back once as a ChatMessage that isn't LocalOrigin. That one is written to the log, in the sender's seat
     /// colour. The game's own chat (UCU's campaign chat panel, the battle HUD's chat box) is off whenever the log runs
     /// (owner, 2026-12-12: "when this mod is running the vanilla chat isn't working, all content goes through
-    /// SeamlessCoop chat"); it comes back only if the log can't run (LogWindow.Allowed), so there is always a chat.
+    /// SeamlessCoop chat"); it comes back while the log is off (its default) or can't run (LogWindow.ChatIsOurs), so there is
+    /// always a chat.
     /// While the chat line is open the game's key actions (BTInput's InControl action sets) are off, so typing doesn't
     /// move the camera or give orders.
     /// </summary>
@@ -106,7 +107,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
         }
     }
 
-    /// <summary>UCU's own chat panel is off while the log runs: one place for chat.</summary>
+    /// <summary>UCU's own chat panel is off while the log runs and is on: one place for chat.</summary>
     [HarmonyPatch]
     internal static class HideUcuChatPatch
     {
@@ -114,7 +115,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
 
         static bool Prefix()
         {
-            try { return !LogWindow.Allowed; }
+            try { return !LogWindow.ChatIsOurs; }
             catch { return true; }
         }
     }
@@ -127,7 +128,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
         {
             try
             {
-                if (!LogWindow.Allowed) return true;
+                if (!LogWindow.ChatIsOurs) return true;
                 if (__instance.Visible) __instance.Visible = false;
                 return false;
             }
@@ -141,7 +142,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
     {
         static bool Prefix()
         {
-            try { return !LogWindow.Allowed; }
+            try { return !LogWindow.ChatIsOurs; }
             catch { return true; }
         }
     }

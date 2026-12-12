@@ -38,6 +38,10 @@ namespace Mods.BattletechUCU.Coop.BattleLog
             }
         }
 
+        /// <summary>The mod's chat is the one chat: the log runs and is on. With the log off (its default) the game's own chat
+        /// stays, so a party always has a chat (HideUcuChatPatch, CombatChatOffPatch, CombatChatMessagesOffPatch).</summary>
+        internal static bool ChatIsOurs => Allowed && LogPanel.Shown;
+
         /// <summary>Creates the corner icons (CornerMenu) and the log window (LogPanel) once; called every frame.</summary>
         internal static void Ensure() { Patches.CornerMenu.Ensure(); LogPanel.Ensure(); }
     }
@@ -73,12 +77,19 @@ namespace Mods.BattletechUCU.Coop.BattleLog
             catch (Exception e) { _failed = true; Log.Error("could not create the log window", e); }
         }
 
-        /// <summary>The log window is on (SEAMLESS COOP (the cog) > LOG WINDOW).</summary>
+        static bool? _shown;
+
+        /// <summary>The log window is on (SEAMLESS COOP (the cog) > LOG WINDOW). Read from PlayerPrefs once, then kept.</summary>
         internal static bool Shown
         {
-            get { try { return PlayerPrefs.GetInt(ShownPref, 0) != 0; } catch { return false; } }
+            get
+            {
+                if (_shown == null) { try { _shown = PlayerPrefs.GetInt(ShownPref, 0) != 0; } catch { _shown = false; } }
+                return _shown.Value;
+            }
             set
             {
+                _shown = value;
                 try { PlayerPrefs.SetInt(ShownPref, value ? 1 : 0); PlayerPrefs.Save(); } catch { }
                 Log.Info(value ? "log window on" : "log window off (SEAMLESS COOP (the cog) > LOG WINDOW turns it on)");
             }

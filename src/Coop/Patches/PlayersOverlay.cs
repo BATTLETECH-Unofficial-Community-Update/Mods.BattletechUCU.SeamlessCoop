@@ -183,8 +183,11 @@ namespace Mods.BattletechUCU.Coop.Patches
         Vector2 _dragStart;
         bool _dragMoved;
 
-        /// <summary>Draws PLAYERS into area (called by SeamlessCoopScreen when its PLAYERS page is showing).</summary>
+        /// <summary>The window closed or changed page: a slot being dragged is let go, so it can't be dropped later by a
+        /// click on a reopened PLAYERS.</summary>
+        internal static void CancelDrag() { if (_instance != null) _instance._dragging = null; }
 
+        /// <summary>Draws PLAYERS into area (called by SeamlessCoopScreen when its PLAYERS page is showing).</summary>
         internal static void Draw(Rect area, int font)
         {
             if (_instance == null) return;

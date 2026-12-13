@@ -232,3 +232,6 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
   stayed grey: `GameBrowser.RefreshJoinGameButton` needs `IsJoinable`). `HostBeforeRestartedContractPatch` (prefix on
   `LaunchContract(Contract, string)`) hosts, then publishes `ReportContractAcceptedMessage` as `Contract.Accept` does,
   so `NetworkGameInstance.OnReportContractAccepted` marks the contract running and `BeginCoopContract` makes it co-op.
+- `WaitingRoom.InviteByName(name)`: host, `SteamMatchmaking.InviteUserToLobby` on the host lobby for the immediate friend
+  with that persona name. The AutoPlay bridge's `battletech.InviteFriend(name)` calls it (the Steam overlay can't be
+  scripted). Test tooling, nothing on screen.

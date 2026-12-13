@@ -84,13 +84,36 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var (title, text) = pages[page];
                 GenericPopupBuilder popup = GenericPopupBuilder.Create(CoopRules.ManualTitle(CoopCore.ModVersion), CoopRules.LeftAligned(title + "  (" + (page + 1) + "/" + pages.Count + ")\n\n" + text));
                 // AddButton(content, onPress, closeOnPress, hotkey): its last parameter is an InControl type, so by reflection.
+                // BACK on the left, NEXT on the right; the last page's right button is CLOSE; no CLOSE in the middle (owner,
+                // 2026-12-12, MOD7-T55). UCU spreads two buttons to the edges and centres one, so page 1 gets a hidden
+                // placeholder on the left to keep NEXT on the right.
                 int at = page;
-                if (at > 0) AddButton?.Invoke(popup, new object[] { "BACK", (Action)(() => Show(at - 1)), true, null });
-                if (at < pages.Count - 1) AddButton?.Invoke(popup, new object[] { "NEXT", (Action)(() => Show(at + 1)), true, null });
-                AddButton?.Invoke(popup, new object[] { "CLOSE", null, true, null });
-                popup.CancelOnEscape().AddFader().Render();
+                bool first = at == 0, last = at == pages.Count - 1;
+                if (!(first && last))
+                {
+                    if (first) AddButton?.Invoke(popup, new object[] { "BACK", null, false, null }); // hidden below
+                    else AddButton?.Invoke(popup, new object[] { "BACK", (Action)(() => Show(at - 1)), true, null });
+                }
+                if (last) AddButton?.Invoke(popup, new object[] { "CLOSE", null, true, null });
+                else AddButton?.Invoke(popup, new object[] { "NEXT", (Action)(() => Show(at + 1)), true, null });
+                GenericPopup shown = popup.CancelOnEscape().AddFader().Render();
+                if (first && !last) HideFirstButton(shown);
             }
             catch (Exception e) { Log.Error("could not show the MANUAL", e); }
+        }
+
+        /// <summary>The placeholder on page 1: kept in the layout (so NEXT stays right), but unseen and not clickable.</summary>
+        static void HideFirstButton(GenericPopup popup)
+        {
+            try
+            {
+                var buttons = AccessTools.Field(typeof(GenericPopup), "buttons")?.GetValue(popup) as System.Collections.Generic.List<HBSButton>;
+                if (buttons == null || buttons.Count == 0) return;
+                UnityEngine.GameObject go = buttons[0].gameObject;
+                UnityEngine.CanvasGroup g = go.GetComponent<UnityEngine.CanvasGroup>() ?? go.AddComponent<UnityEngine.CanvasGroup>();
+                g.alpha = 0f; g.interactable = false; g.blocksRaycasts = false;
+            }
+            catch (Exception e) { Log.Error("could not hide the MANUAL's placeholder button", e); }
         }
 
         /// <summary>When the game begins: the first time the main menu appears, the MANUAL opens by itself.</summary>

@@ -59,7 +59,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
     {
         static LogPanel _instance;
         static bool _failed;
-        // Off until turned on in SEAMLESS COOP (owner, 2026-12-12: "make Log disabled by default and needs to be turned on via
+        // Off until the chat icon turns it on (MOD7-T44; first: owner, 2026-12-12: "make Log disabled by default and needs to be turned on via
         // Seamless Coop Settings"). A new key, so a log saved as on before that starts off too.
         const string ShownPref = "Mods.BattletechUCU.Coop.LogPanel.On";
         const string FramePref = "Mods.BattletechUCU.Coop.LogPanel.Frame";

@@ -13,7 +13,7 @@ public class HelpTextTests
         Assert.That(t, Does.Contain("Mechs 1-2")); Assert.That(t, Does.Contain("Mechs 3-4")); Assert.That(t, Does.Contain("You are Player 1"));
         Assert.That(t, Does.Contain("blue = P1")); Assert.That(t, Does.Contain("orange"));
         Assert.That(t, Does.Contain("can join this battle now"));
-        Assert.That(t, Does.Contain("give Mechs to a player"));
+        Assert.That(t, Does.Contain("drag a slot onto a player")); // PLAYERS (MOD7-T31)
     }
 
     [Test]

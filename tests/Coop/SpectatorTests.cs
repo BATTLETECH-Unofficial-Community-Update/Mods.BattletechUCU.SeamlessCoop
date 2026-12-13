@@ -23,8 +23,9 @@ public class SpectatorTests
     [Test]
     public void TheTextsSayTheyAreSpectating()
     {
-        Assert.That(CoopRules.ConnectedText("Gun", true), Does.Contain("spectate"));
-        Assert.That(CoopRules.JoinableLine(), Does.Contain("spectate"));
+        // Reworded with PLAYERS (MOD7-T31): a joiner with no slot "watches".
+        Assert.That(CoopRules.ConnectedText("Gun", true), Does.Contain("watch"));
+        Assert.That(CoopRules.JoinableLine(), Does.Contain("Invite to Game"));
         Assert.That(CoopRules.HelpText(1, false), Does.Contain("watch"));
     }
 

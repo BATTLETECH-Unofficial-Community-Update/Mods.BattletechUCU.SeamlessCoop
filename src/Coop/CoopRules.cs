@@ -319,7 +319,7 @@ namespace Mods.BattletechUCU.Coop
             {
                 "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
                 "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, red = P3, green = P4. Other players' Mechs are dimmed and can't be selected.",
-                "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); SEAMLESS COOP has WIN MISSION." : "; the host changes it.") + " The LOG (turned on in SEAMLESS COOP) reports every shot and move; ENTER chats.",
+                "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); SEAMLESS COOP has WIN MISSION." : "; the host changes it.") + " The LOG (the chat icon, upper right) reports every shot and move; ENTER chats.",
             };
             if (waitingForPlayer2)
                 lines.Add("Your friend can join this battle now: in Steam, right-click them > Invite to Game. Until then you control every Mech; once they're in, " + GuestGetsText(true) + ".");

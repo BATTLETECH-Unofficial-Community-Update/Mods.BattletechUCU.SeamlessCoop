@@ -41,7 +41,7 @@ namespace Mods.BattletechUCU.Coop
 
         public static string GuestWaitingLine(string host) => "Waiting for " + (string.IsNullOrEmpty(host) ? "the host" : host) + " to load a save";
 
-        public static string RejoiningLine(string name) => name + " · rejoining";
+        public static string RejoiningLine(string name) => name + " · joining: comes in when a Mech's turn ends"; // MOD7-T57: say what it waits on
 
         public static string RejoiningText(string name) => name + " is rejoining: finish this Mech's turn and they come in.";
 

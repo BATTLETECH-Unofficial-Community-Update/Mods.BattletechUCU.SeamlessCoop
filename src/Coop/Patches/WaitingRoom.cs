@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using BattleTech;
 using BattleTech.Network;
@@ -105,6 +106,13 @@ namespace Mods.BattletechUCU.Coop.Patches
                 {
                     Log.Info("rejoin waits on a turn boundary: " + name);
                     BattleLog.Feed.Post(CoopRules.RejoiningText(name));
+                    // On screen too, the LOG being off by default (owner, 2026-12-12, MOD7-T57): over the host's first Mech.
+                    try
+                    {
+                        AbstractActor mine = game.Combat.LocalPlayerTeam?.units?.FirstOrDefault(u => u != null && !u.IsDead);
+                        if (mine != null) MechOwnership.Tell(game.Combat, mine, CoopRules.RejoiningText(name));
+                    }
+                    catch (Exception e) { Log.Error("could not show the joining notice", e); }
                 }
             }
             return names;

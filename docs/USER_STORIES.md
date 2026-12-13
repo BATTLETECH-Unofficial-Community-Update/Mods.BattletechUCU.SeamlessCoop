@@ -69,3 +69,4 @@ _Nothing recorded yet._
 | MOD7-T46 | 2026-12-12 | chore | closed | /deploy for SeamlessCoop: build the dist zip, then unzip that zip into the game's Mods folder | tools/deploy.ps1 |
 | MOD7-T47 | 2026-12-12 | feature | closed | Package as SeamlessCoop\ in Mods.BattletechUCU.SeamlessCoop.v{N}.v{UCU release}.zip, N = the commit number (v50 next, +1 every commit) | PackageTests.ReleaseZipMatchesThisBuild |
 | MOD7-T48 | 2026-12-12 | feature | closed | Zip Mods.BattletechUCU.SeamlessCoop.v<build>.zip (no UCU release in the name); version.txt holds v<build> and the UCU release; the folder stays Mods.BattletechUCU.SeamlessCoop | PackageTests.ReleaseZipMatchesThisBuild |
+| MOD7-T49 | 2026-12-12 | chore | closed | Deploy everything current: SeamlessCoop v51 and AutoPlay v7 into the game, and both test copies (P2, P3) refreshed | tools/deploy.ps1 |

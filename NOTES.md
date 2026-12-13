@@ -211,3 +211,24 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
   Frame) and owner; `PortraitNames.Draw` (from `CornerMenu.OnGUI`) writes the owner's name above it in their seat colour (below overlapped the quick slot bar).
 - SKIP MANUAL (MOD7-T62): `SkipManual` (PlayerPrefs, else mod.json `SkipManual`, true) keeps the MANUAL shut at the
   main menu (`CoopManual.TickMainMenu`); OPEN MANUAL still opens it.
+- Mid-battle join deadlock (played 2026-12-12 20:22-20:37, MOD7-T58): P2 joined a loaded battle save (`client-connected
+  rejoin=True`, `rejoin-queued`, `rejoin-wait-clean`); the host moved M1 and M2, UCU held the host's relays for the
+  joiner (`[165] held-for-rejoin`, `RelayHoldFor`: messages only, not activations), but no `rejoin-sent` ever came and
+  the host could not select M3/M4 (owned by P2 in `CoopUnitMap`). UCU's TurnDirector rows aren't in the log, so
+  `WaitingRoom.LogRejoinGates` now logs PumpRejoins' checks every 2 s while someone waits (transition, order active,
+  deferred / pending activation, `RejoinStackClean`, `RejoinHold`, the slot owners). Read them on the next attempt.
+- Drop-in timing (MOD7-T58, tried and reverted 2026-12-12): sending the joiner the battle mid-phase (a transpiler on
+  `PumpRejoins` treating an idle board as `HasDeferredActivation`) got them in at once, but the battle then stalled:
+  UCU's `CMPHostLoadHold` only holds a *pending* activation ("rejoin-host-hold|skipped|next=False"), the guest loaded a
+  team mid-activation without its `TeamActivationSequence`, never answered the stats compares, and
+  `SynchronizedTurnDirectorTurnActorActivateMessage` went stale. Re-sending the activation isn't safe either (the host
+  would have two sequences; completing it early hands the enemy an activation). So a joiner comes in at UCU's boundary:
+  while anyone is queued `RejoinHold` defers every new activation, so that is the end of the Mech acting now, or at once
+  at a round or phase start. A postfix on the getter never fired: the one-line getter is inlined by the JIT.
+- A save made at a mission's start ("Auto: <mission>", SaveReason COMBAT_SIM_STORY_MISSION_RESTART; the deploy screen
+  with BEGIN MISSION) loads through `LoadTransitioning.BeginCombatRestart` -> `GameInstance.LaunchContract`: no
+  `SimGameState.StartContract`, no `Contract.Accept`, no `TryResumeFromSave`. So nothing hosted and the battle wasn't
+  co-op (played 2026-12-12 on "Three Years Later": PARTY Hosted=False; once hosting, the Local Network row's Join Game
+  stayed grey: `GameBrowser.RefreshJoinGameButton` needs `IsJoinable`). `HostBeforeRestartedContractPatch` (prefix on
+  `LaunchContract(Contract, string)`) hosts, then publishes `ReportContractAcceptedMessage` as `Contract.Accept` does,
+  so `NetworkGameInstance.OnReportContractAccepted` marks the contract running and `BeginCoopContract` makes it co-op.

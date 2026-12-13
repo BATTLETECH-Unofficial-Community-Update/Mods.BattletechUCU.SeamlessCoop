@@ -115,7 +115,34 @@ namespace Mods.BattletechUCU.Coop.Patches
                     catch (Exception e) { Log.Error("could not show the joining notice", e); }
                 }
             }
+            if (ids.Count > 0) LogRejoinGates(host, game.Combat);
             return names;
+        }
+
+        static float _gatesLogged = -10f;
+
+        /// <summary>
+        /// While a player waits to come in, every 2 s: what UCU's PumpRejoins checks before it sends them the battle
+        /// (MOD7-T58: a mid-battle join sat on "RECEIVING THE CAMPAIGN..." with no sign of which check held it), and who owns
+        /// each lance slot. Read only.
+        /// </summary>
+        static void LogRejoinGates(CampaignSessionHost host, CombatGameState combat)
+        {
+            if (Time.unscaledTime - _gatesLogged < 2f) return;
+            _gatesLogged = Time.unscaledTime;
+            try
+            {
+                TurnDirector td = combat.TurnDirector;
+                bool transition = combat.BattleTechGame?.Simulation?.IsTransitionAnimating() ?? false;
+                bool order = combat.StackManager != null && combat.StackManager.IsAnyOrderActive;
+                object clean = AccessTools.Method(typeof(CampaignSessionHost), "RejoinStackClean")?.Invoke(host, new object[] { combat });
+                CoopUnitMap map = combat.NetworkGameInstance?.CoopUnitMap;
+                string owners = map == null ? "none" : string.Join(",", map.SlotOwners.Select((o, i) => "M" + (i + 1) + "=" + (o ?? "-")).ToArray());
+                Log.Info("rejoin gates: transition=" + transition + " orderActive=" + order + " deferred=" + td?.HasDeferredActivation +
+                    " pendingActivate=" + td?.HasPendingTurnActorActivateMessage + " actor=" + td?.ActiveTurnActorIndex + " round=" + td?.CurrentRound +
+                    " phase=" + td?.CurrentPhase + " stackClean=" + (clean ?? "?") + " holdForRejoin=" + CampaignSessionHost.RejoinHold + " owners " + owners);
+            }
+            catch (Exception e) { Log.Error("could not read the rejoin gates", e); _gatesLogged = float.MaxValue; }
         }
 
         /// <summary>This game's Steam id, for YOUR ADDRESS (UCU's DIRECT ADDRESS takes a SteamID).</summary>

@@ -95,4 +95,86 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
     }
+
+    /// <summary>
+    /// A save made at a mission's start (UCU's "Auto: <mission>" save, the deploy screen with BEGIN MISSION) loads through
+    /// UCU's contract restart (LoadTransitioning.BeginCombatRestart -> GameInstance.LaunchContract), which skips both
+    /// SimGameState.StartContract (HostBeforeContractPatch) and the battle-save resume (AnyBattleSaveOpensCoopPatch).
+    /// Played 2026-12-12 (MOD7-T58/T61, "Three Years Later"): the host sat in the battle not hosting, so no one could drop
+    /// in. Host here first, by the same rule: Campaign or Career with co-op on, not a guest, nobody hosting yet; then report
+    /// the contract accepted, as Contract.Accept does, so UCU makes it a co-op battle open to joining. A skirmish has no
+    /// SimGameState and is left alone.
+    /// </summary>
+    [HarmonyPatch(typeof(GameInstance), nameof(GameInstance.LaunchContract), new[] { typeof(Contract), typeof(string) })]
+    internal static class HostBeforeRestartedContractPatch
+    {
+        static GameInstance _game;
+        static Contract _contract;
+        static string _playerGuid;
+        static float _since;
+
+        /// <summary>
+        /// The launch waits (the loading screen stays up) until the host's own player session is in: UCU's
+        /// BeginCoopContract throws "CMP-8 needs the host session" without it (played 2026-12-12: hosting had started
+        /// half a second before the session connected). Then the contract is reported accepted and launched. After
+        /// 10 s it launches anyway, single player as in UCU.
+        /// </summary>
+        static bool Prefix(GameInstance __instance, Contract contract, string playerGUID)
+        {
+            if (_contract != null) return false; // already waiting for this launch
+            try
+            {
+                SimGameState sim = __instance?.Simulation;
+                if (sim == null || contract == null || __instance.Combat != null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, CoopModes.On(sim.IsCareerMode()),
+                        CampaignPermissions.IsClient, CampaignSessionHost.Active != null)) return true;
+                Log.Info("contract launching with nobody hosting (a save from the mission's start): hosting first, so friends can drop in");
+                if (!AutoHost.TryHost("contract launching", noWait: true) || CampaignSessionHost.Active == null) return true;
+                _game = __instance; _contract = contract; _playerGuid = playerGUID; _since = UnityEngine.Time.unscaledTime;
+                return false;
+            }
+            catch (Exception e)
+            {
+                Log.Error("could not host before the contract launched; this battle is single player as in UCU", e);
+                return true;
+            }
+        }
+
+        /// <summary>Every frame (InvitePatch's tick): launch the held contract once the host's session is in.</summary>
+        internal static void Tick()
+        {
+            if (_contract == null) return;
+            GameInstance game = _game; Contract contract = _contract; string guid = _playerGuid;
+            bool ready = HostSessionIn(game), late = UnityEngine.Time.unscaledTime - _since > 10f;
+            if (!ready && !late) return;
+            _game = null; _contract = null; _playerGuid = null;
+            try
+            {
+                if (ready)
+                {
+                    // The restart never accepts the contract, so UCU's NetworkGameInstance.OnReportContractAccepted
+                    // (contract running; co-op battle via BeginCoopContract, HostedBattleIsCoopPatch, HostedBattleSeatPatch)
+                    // never ran and the listing wasn't joinable (Join Game stayed grey). Tell it, as Contract.Accept does.
+                    game.MessageCenter.PublishMessage(new ReportContractAcceptedMessage(contract));
+                    Log.Info("restarted contract made a co-op battle: friends can join it");
+                }
+                else Log.Info("the host's session didn't come in 10 s: this battle launches single player as in UCU");
+            }
+            catch (Exception e) { Log.Error("could not make the restarted contract co-op; it launches single player", e); }
+            game.LaunchContract(contract, guid);
+        }
+
+        static bool HostSessionIn(GameInstance game)
+        {
+            try
+            {
+                var net = game?.NetworkGameInstance;
+                string me = CoopMenu.LocalId;
+                var sessions = (net?.GameServer as BattleTechServerInstance)?.SessionManager?.GetSessions();
+                if (me == null || sessions == null) return false;
+                foreach (var sess in sessions) if (sess != null && sess.PlayerID == me) return true;
+                return false;
+            }
+            catch { return false; }
+        }
+    }
 }

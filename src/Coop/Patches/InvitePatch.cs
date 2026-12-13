@@ -38,6 +38,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             MainMenuLobby(game);
             WaitingRoom.Tick(game);
+            HostBeforeRestartedContractPatch.Tick();
             if (game.Simulation != null && game.Combat == null) AutoHost.Tick(game.Simulation);
             GuestWait.Tick();
             JoinFromGame.Tick(game);

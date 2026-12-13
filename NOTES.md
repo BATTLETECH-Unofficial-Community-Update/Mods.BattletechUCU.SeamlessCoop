@@ -205,3 +205,5 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
 - Local Network list (MOD7-T56): `LanListPatch` (prefix `GameBrowser.LocalServerDiscovered`) drops an announcement
   already listed with the same `HostPlayerId`, `Port` and `CreationTime` (one arrives per network adapter); a DIRECT
   ADDRESS probe reply always goes through. `NetworkGameInfo` is in BattleTech.Common (not referenced): read by name.
+- Corner icons in battle (MOD7-T59): `CornerIcons.Area` sits under `CombatHUDRetreatEscMenu`'s Retreat/Escape/Menu
+  buttons (their screen rect, right-aligned), off the screen edge that scrolls the camera.

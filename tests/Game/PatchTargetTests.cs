@@ -131,7 +131,7 @@ public class PatchTargetTests
             // 2026-12-12: the SKULL MENU's slot plan decides; UCU's OWNER popup writes into it; the COOP buttons; a second copy on one PC
             "OwnerPopupFollowsPlanPatch", "GuestEventChoicePatch", "CoopMenuButtonPatch",  "SecondPlayerProfilePatch", "SecondPlayerProfileSavePatch",
             // 2026-12-12: the waiting room (MOD7-T25) and the mod's chat as the only chat (MOD7-T26)
-            "StayInHostLobbyPatch", "DirectAddressWaitPatch", "CombatChatOffPatch", "CombatChatMessagesOffPatch",
+            "StayInHostLobbyPatch", "DirectAddressWaitPatch", "LanListPatch", "CombatChatOffPatch", "CombatChatMessagesOffPatch",
         }.OrderBy(n => n, StringComparer.Ordinal)));
     }
 

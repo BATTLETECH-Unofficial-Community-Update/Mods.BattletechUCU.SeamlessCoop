@@ -1119,6 +1119,11 @@ namespace Mods.BattletechUCU.Coop
         /// A BattletechUCU mod's name from its game folder, the Mods.BattletechUCU. prefix already taken off: the folder is
         /// named by the mod and the UCU release (owner, 2026-12-11: "BattleMechs.2.4.6-5B"); an older install has no release.
         /// </summary>
+        /// <summary>Two Local Network announcements are the same game (MOD7-T56: one arrives per network adapter): the same
+        /// host player, port and creation time. A missing host id never matches.</summary>
+        public static bool SameLanGame(string hostA, int portA, DateTime createdA, string hostB, int portB, DateTime createdB) =>
+            !string.IsNullOrEmpty(hostA) && hostA == hostB && portA == portB && createdA == createdB;
+
         public static string ModFolderName(string folder)
         {
             if (string.IsNullOrEmpty(folder)) return folder ?? "";

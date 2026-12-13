@@ -48,7 +48,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
 
     /// <summary>
     /// The battle log's own window (owner, 2026-12-12): no icon and no title bar ("no log icon or titlebar; sizing is
-    /// controlled by drag handles and toggle is done by settings"). SEAMLESS COOP (the cog) > LOG WINDOW turns it on and off
+    /// controlled by drag handles"; owner, 2026-12-12: "the chat button turns the log on and off"). The chat icon (upper right) turns it on and off
     /// (PlayerPrefs; off until turned on there). While on it is always there, lower left to start, on the ship and in
     /// missions. See-through; only while the mouse is on it does it show a background 50% dark and its edges as handles
     /// ("only show handles and darker background 50% opacity when you are hovering over it"): drag any edge or corner to
@@ -72,14 +72,14 @@ namespace Mods.BattletechUCU.Coop.BattleLog
                 var go = new GameObject("Mods.BattletechUCU.SeamlessCoop.LogPanel");
                 DontDestroyOnLoad(go);
                 _instance = go.AddComponent<LogPanel>();
-                Log.Info("log window ready, lower left" + (Shown ? "" : " (off: SEAMLESS COOP (the cog) > LOG WINDOW turns it on)"));
+                Log.Info("log window ready, lower left" + (Shown ? "" : " (off: the chat icon, upper right, turns it on)"));
             }
             catch (Exception e) { _failed = true; Log.Error("could not create the log window", e); }
         }
 
         static bool? _shown;
 
-        /// <summary>The log window is on (SEAMLESS COOP (the cog) > LOG WINDOW). Read from PlayerPrefs once, then kept.</summary>
+        /// <summary>The log window is on (the chat icon, upper right). Read from PlayerPrefs once, then kept.</summary>
         internal static bool Shown
         {
             get
@@ -91,7 +91,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
             {
                 _shown = value;
                 try { PlayerPrefs.SetInt(ShownPref, value ? 1 : 0); PlayerPrefs.Save(); } catch { }
-                Log.Info(value ? "log window on" : "log window off (SEAMLESS COOP (the cog) > LOG WINDOW turns it on)");
+                Log.Info(value ? "log window on" : "log window off (the chat icon, upper right, turns it on)");
             }
         }
 
@@ -139,7 +139,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
                 float band = Mathf.Max(6f, font * 0.5f);
                 // Pointed at: a drag handle in the top-left corner (move it) and a close X in the top-right (owner, 2026-12-12:
                 // "add a drag handle to the top left of the log, and a close x to the top right that are invisible until you
-                // mouse over the window"). The X turns the log off; SEAMLESS COOP > LOG WINDOW brings it back.
+                // mouse over the window"). The X turns the log off; the chat icon brings it back.
                 float knob = Mathf.Max(16f, font * 1.2f);
                 var handle = new Rect(r.x + 2, r.y + 2, knob, knob);
                 var closeX = new Rect(r.xMax - knob - 2, r.y + 2, knob, knob);

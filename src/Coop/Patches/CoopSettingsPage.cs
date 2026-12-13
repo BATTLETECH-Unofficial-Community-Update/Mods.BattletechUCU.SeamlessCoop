@@ -12,7 +12,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
     /// The mod's settings, the SEAMLESS COOP screen's page (owner, 2026-12-12: "all settings properly organized in one
-    /// simple screen"): OPEN MANUAL; LOG WINDOW (the log on or off); TEXT SIZE; SKIP INTROS; and for the host the CHEATS,
+    /// simple screen"): OPEN MANUAL; TEXT SIZE; SKIP INTROS; and for the host the CHEATS,
     /// three a row, one click each: REPAIR ALL on the ship; KILL ON HIT (a switch), WIN MISSION and RESTOCK ALL AMMO in
     /// battle. Kept in PlayerPrefs at once (no SAVE needed). Drawn by SeamlessCoopScreen.
     /// To add a switch: a Check("NAME", value, toggle) row under its Title. To add a cheat: an entry in the `cheats` list
@@ -89,9 +89,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             Title("WINDOWS");
             var sizes = CoopRules.TextSizeSteps;
             Chips("TEXT SIZE", sizes.Select(p => p + "%").ToArray(), CoopRules.NearestTextSizeStep(PanelOptions.TextSize), i => PanelOptions.TextSize = sizes[i]);
-            y += rowH * 0.4f;
-            Title("LOG");
-            if (LogWindow.Allowed) Check("LOG WINDOW", LogPanel.Shown, () => LogPanel.Shown = !LogPanel.Shown);
             y += rowH * 0.4f;
             Title("GAME");
             Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);

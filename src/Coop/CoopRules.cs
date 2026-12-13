@@ -351,8 +351,8 @@ namespace Mods.BattletechUCU.Coop
                  + "This MANUAL opens each time the game begins; BACK and NEXT page through it. SEAMLESS COOP > OPEN MANUAL shows it again."),
                 ("WHAT IS ON THE SCREEN",
                  b + "On the main menu, the ship and in missions (nothing else is added to the main menu).\n"
-                 + b + "The upper-right corner hides two icons: point at it to see them. The players icon opens PLAYERS, the party; the cog opens SEAMLESS COOP, the settings. Each opens a window in the middle of the screen; its icon again, CLOSE or ESC closes it.\n"
-                 + b + "The LOG, once it is turned on in SEAMLESS COOP: see-through, lower left to start. Point at it for its handles: the grip top left moves it, the X top right turns it off, an edge or corner sizes it."),
+                 + b + "The upper-right corner hides three icons: point at it to see them. The chat icon turns the LOG on and off; the players icon opens PLAYERS, the party; the cog opens SEAMLESS COOP, the settings. PLAYERS and SEAMLESS COOP open in the middle of the screen; the icon again, CLOSE or ESC closes it.\n"
+                 + b + "The LOG, once the chat icon turns it on: see-through, lower left to start. Point at it for its handles: the grip top left moves it, the X top right turns it off, an edge or corner sizes it."),
                 ("MAKE A PARTY",
                  b + "The party can form already at the main menu: the host invites from PLAYERS there, and friends wait. When the host loads a Campaign or Career save, hosting starts by itself and everyone waiting comes in.\n"
                  + b + "In PLAYERS the host presses STEAM INVITE and picks friends (or in Steam: right-click a friend > Invite to Game), or YOUR ADDRESS and gives a friend the Steam id it copies.\n"
@@ -375,16 +375,16 @@ namespace Mods.BattletechUCU.Coop
                  + b + "In battle each player moves and fires their own Mechs; the others' carry their player's name and colour.\n"
                  + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
                 ("LOG AND CHAT",
-                 b + "Off until SEAMLESS COOP > LOG WINDOW turns it on.\n"
+                 b + "Off until the chat icon (upper right) turns it on; the chat icon or its X turns it off.\n"
                  + b + "Everything in order, newest at the bottom: shots with hit chance, where they hit and the damage, moves, crits, destroyed parts, injuries, rounds, who joined and who controls what. Older lines fade at the top; point at the log and use the mouse wheel to scroll back.\n"
-                 + b + "ENTER opens a line to the party; ENTER sends, ESC closes. Alone, nobody hears you. This is the only chat: the game's own chat boxes are off."),
+                 + b + "ENTER opens a line to the party; ENTER sends, ESC closes. Alone, nobody hears you. While the LOG is on it is the only chat; while it is off the game's own chat works."),
                 ("THE SHIP",
                  b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
                  + b + "UCU keeps two players from editing the same Mech: the second to open it sees it read-only, and parts one player is fitting can't be taken by another.\n"
                  + b + "Everyone sees the conversations, videos and events; only the host picks the answers."),
                 ("SETTINGS AND CHEATS",
                  b + "Anyone may save, into their own folder. Who controls which slot lasts until the game closes.\n"
-                 + b + "SEAMLESS COOP: OPEN MANUAL, LOG WINDOW, TEXT SIZE, SKIP INTROS.\n"
+                 + b + "SEAMLESS COOP: OPEN MANUAL, TEXT SIZE, SKIP INTROS.\n"
                  + b + "CHEATS, for the host, one click each: on the ship REPAIR ALL; in battle KILL ON HIT (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), WIN MISSION (the mission is won, paid in full) and RESTOCK ALL AMMO. Every player's game follows."),
             };
         }
@@ -654,6 +654,33 @@ namespace Mods.BattletechUCU.Coop
                 if (Math.Abs(TextSizeSteps[i] - percent) < Math.Abs(TextSizeSteps[best] - percent)) best = i;
             return best;
         }
+
+        /// <summary>The chat icon, upper right, left of the players icon (owner, 2026-12-12: "put the chat icon back but put it
+        /// in the same container as the party and settings"): turns the LOG (and its chat) on and off. 20x20, its frame
+        /// trimmed like the other two; one RRGGBBAA hex group a pixel, top row first.</summary>
+        public static readonly string[] ChatIcon =
+        {
+"FFFFFF92FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFFC1FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFF92",
+"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
+"FFFFFF9CFFFFFF00FFFFFF44FFFFFF43FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF43FFFFFF44FFFFFF00FFFFFF9C",
+"FFFFFF9CFFFFFF37FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF37FFFFFF9C",
+"FFFFFF9CFFFFFF33FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFF8FFFFFFFAFFFFFFFAFFFFFFFAFFFFFFFFFFFFFFFFFFFFFF33FFFFFF9C",
+"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFCFFFFFFC8FFFFFFBAFFFFFFBBFFFFFFBBFFFFFFBBFFFFFFB9FFFFFFBDFFFFFFEFFFFFFFF8FFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
+"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFBFFFFFF1FFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFD0FFFFFFFFFFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
+"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFDFFFFFFFBFFFFFFEEFFFFFFF2FFFFFFF2FFFFFFF2FFFFFFEFFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFFFFFFFFF32FFFFFFA3",
+"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF93FFFFFF82FFFFFF82FFFFFF82FFFFFF82FFFFFF83FFFFFF7FFFFFFF67FFFFFF64FFFFFF65FFFFFF63FFFFFF7DFFFFFFFAFFFFFFFFFFFFFF32FFFFFFA3",
+"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF3BFFFFFF0DFFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF0DFFFFFF39FFFFFFFAFFFFFFFFFFFFFF32FFFFFFA3",
+"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFF32FFFFFFA3",
+"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF3AFFFFFF0CFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0CFFFFFF3AFFFFFFFBFFFFFFFFFFFFFF32FFFFFFA3",
+"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFCFFFFFF74FFFFFF55FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF55FFFFFF74FFFFFFFCFFFFFFFFFFFFFF32FFFFFFA3",
+"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFCFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
+"FFFFFF9CFFFFFF3AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5FFFFFFF5FFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF3AFFFFFF9C",
+"FFFFFF9CFFFFFF00FFFFFFA1FFFFFF9FFFFFFF9AFFFFFFAAFFFFFFEAFFFFFFF9FFFFFFFFFFFFFFFFFFFFFFB5FFFFFF99FFFFFF9BFFFFFF9BFFFFFF9BFFFFFF9BFFFFFF9FFFFFFFA1FFFFFF00FFFFFF9C",
+"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF87FFFFFFFFFFFFFFFFFFFFFF62FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
+"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9CFFFFFFFFFFFFFF39FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
+"FFFFFFA1FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF61FFFFFF36FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA1",
+"FFFFFF63FFFFFF88FFFFFF86FFFFFF87FFFFFF87FFFFFF86FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF86FFFFFF86FFFFFF86FFFFFF86FFFFFF88FFFFFF63",
+        };
 
         /// <summary>The players icon, upper right: PLAYERS (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
         /// 2026-12-12: "try making the 24x24 pixel buttons smaller by trimming off the brown exterior"), one RRGGBBAA per pixel, rows top to bottom; drawn bare, as it is.</summary>

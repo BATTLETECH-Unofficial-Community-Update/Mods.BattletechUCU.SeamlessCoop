@@ -64,3 +64,5 @@ _Nothing recorded yet._
 | MOD7-T41 | 2026-12-12 | docs | open | Document the code and README for easy extension | — |
 | MOD7-T42 | 2026-12-12 | docs | open | InternetDadCo.md: a prompt for porting the mod's features into UCU itself | — |
 | MOD7-T43 | 2026-12-12 | fix | closed | Bug hunt: SeamlessCoop whole source | bughunt 2026-12-12: build |
+| MOD7-T44 | 2026-12-12 | feature | closed | Chat icon back: three hidden icons (chat, players, cog) in a 60x20 upper-right block; chat toggles the log, LOG WINDOW leaves SEAMLESS COOP | IconTests.TheChatIconIsTheOwners |
+| MOD7-T45 | 2026-12-12 | fix | closed | Bug hunt 2: the older patches SeamlessCoop's first hunt only grepped | bughunt 2026-12-13: build |

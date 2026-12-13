@@ -23,6 +23,8 @@ public class IconTests
 
     [Test] public void TheCogIsTheOwners() => IsTrimmedIcon(CoopRules.SettingsIcon);
 
+    [Test] public void TheChatIconIsTheOwners() => IsTrimmedIcon(CoopRules.ChatIcon);
+
     [Test]
     public void AMalformedIconPixelIsTransparent()
     {

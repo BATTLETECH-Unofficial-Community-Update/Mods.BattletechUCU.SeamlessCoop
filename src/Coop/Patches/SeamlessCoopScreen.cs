@@ -27,7 +27,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         string _openedOn;
         Texture2D _playersIcon;
         GameObject _catcher;
-        Texture2D _cog;
+        Texture2D _cog, _chat;
         GUIStyle _title, _button;
         int _font;
 
@@ -119,6 +119,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (_playersIcon == null) _playersIcon = BattleLog.LogPanel.HexIcon(CoopRules.PlayersIcon);
                 bool cog = CornerIcons.Draw(CornerIcons.Cog(_cog), _cog);
                 bool party = CornerIcons.Draw(CornerIcons.Players(_playersIcon, _cog), _playersIcon);
+                if (_chat == null) _chat = BattleLog.LogPanel.HexIcon(CoopRules.ChatIcon);
+                bool chat = CornerIcons.Draw(CornerIcons.Chat(_chat, _playersIcon, _cog), _chat);
+                if (chat) { CornerIcons.ToggleLog(); Close(); return; } // the log shows under no window: close it to show the change
                 if (cog || party) { Toggle(players: party); return; }
                 if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); close = true; }
                 // Nothing under the window takes the mouse while it is open.

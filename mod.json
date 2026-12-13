@@ -33,6 +33,7 @@
     "WinMissionMaxRewards": true,
     "ShowPlayersOverlay": true,
     "SkipIntros": true,
+    "SkipManual": true,
     "GuestFullAccess": true,
     "ShowBattleLog": true,
     "GuestsAlwaysReady": false,

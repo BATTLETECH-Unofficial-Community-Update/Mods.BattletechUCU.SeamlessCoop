@@ -209,3 +209,5 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
   buttons (their screen rect, right-aligned), off the screen edge that scrolls the camera.
 - Portrait names (MOD7-T60): `OwnerColorPatch` notes each lance portrait's screen rect (`CornerIcons.ScreenRect` of its
   Frame) and owner; `PortraitNames.Draw` (from `CornerMenu.OnGUI`) writes the owner's name above it in their seat colour (below overlapped the quick slot bar).
+- SKIP MANUAL (MOD7-T62): `SkipManual` (PlayerPrefs, else mod.json `SkipManual`, true) keeps the MANUAL shut at the
+  main menu (`CoopManual.TickMainMenu`); OPEN MANUAL still opens it.

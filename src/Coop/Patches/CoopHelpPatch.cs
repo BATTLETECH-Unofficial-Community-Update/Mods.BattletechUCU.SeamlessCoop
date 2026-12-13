@@ -53,6 +53,14 @@ namespace Mods.BattletechUCU.Coop.Patches
                     Log.Info("co-op battle alone: joinable line posted");
                     return;
                 }
+                if (SkipManual.On)
+                {
+                    // A popup pauses the battle for everyone, and on a drop-in it opens mid-battle (played 2026-12-12: the
+                    // host's game sat at timeScale 0 behind it after Player 2 rejoined). SKIP MANUAL: one chat line.
+                    combat.MessageCenter.PublishMessage(new ChatMessage(string.Empty, CoopRules.PlanText(), localOrigin: false) { LocalOnly = true, SystemMessage = true });
+                    Log.Info("co-op help skipped (SKIP MANUAL): the plan posted as a chat line");
+                    return;
+                }
                 Show("Co-op", CoopRules.HelpText(role, waiting, Math.Max(2, CoopMenu.Players().Count)));
                 Log.Info("co-op help shown (role " + role + (waiting ? ", waiting for Player 2" : "") + ")");
             }
@@ -124,6 +132,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (game == null || game.Simulation != null || game.Combat != null || Unity.LoadingCurtainUp()) return;
             if (!(UnityEngine.Object.FindObjectOfType<BattleTech.UI.MainMenu>() is BattleTech.UI.MainMenu menu) || !menu.isActiveAndEnabled) return;
             _checked = true;
+            if (SkipManual.On) { Log.Info("main menu: the MANUAL stays shut (SKIP MANUAL)"); return; }
             Log.Info("main menu: the MANUAL opens (the game began)");
             Show();
         }

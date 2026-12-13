@@ -92,6 +92,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             y += rowH * 0.4f;
             Title("GAME");
             Check("SKIP INTROS", SkipIntros.On, () => SkipIntros.On = !SkipIntros.On);
+            Check("SKIP MANUAL", SkipManual.On, () => SkipManual.On = !SkipManual.On);
 
             // The host's escape hatches (moved here from the COOP window, owner 2026-12-12). One click runs each.
             GameInstance game = UnityGameInstance.BattleTechGame;

@@ -10,7 +10,7 @@ Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). Every pl
 
 ## Install
 
-**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v50.v2.4.7-5B.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt` naming the build and the UCU release it was built for. Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
+**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v50.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt`: line 1 the build (`v50`), line 2 the UCU release it was built for (`2.4.7-5B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
 
 ```
 BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.dll
@@ -166,7 +166,7 @@ Not tried yet: a real Steam invite to a friend on another account, the Mech Lab 
 
 ## Versions
 
-From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it; the UCU release stays in `TARGET_VERSION.txt` and `mod.json`. Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
+From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it, and its `version.txt` (the build, then the UCU release); the UCU release stays in `TARGET_VERSION.txt` and `mod.json` (MOD7-T48: no UCU release in the zip's name). Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
 
 ### 2.4.7-5B
 

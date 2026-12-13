@@ -112,26 +112,25 @@ public class PackageTests
     public void ReleaseZipMatchesThisBuild()
     {
         string version = Top(ModJson, "Version");
-        // Owner, 2026-12-12 (MOD7-T47): Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip (build = the commit
+        // Owner, 2026-12-12 (MOD7-T47, T48): Mods.BattletechUCU.SeamlessCoop.v<build>.zip (build = the commit
         // number) holding one folder named after the mod, dist\'s only file. mod.json's Version is the UCU release.
         string name = GameFiles.ModName, folder = name; // the full name, as the DLL (owner, 2026-12-12)
         string[] zips = Directory.GetFiles(Path.Combine(Root, "dist")).Select(Path.GetFileName).ToArray();
         Assert.That(zips.Length, Is.EqualTo(1), "dist holds only the newest zip: " + string.Join(", ", zips));
         string zipName = zips[0];
-        Assert.That(zipName, Does.Match("^" + System.Text.RegularExpressions.Regex.Escape(name) + @"\.v\d+\.v" + System.Text.RegularExpressions.Regex.Escape(version) + @"\.zip$"), "zip name");
+        Assert.That(zipName, Does.Match("^" + System.Text.RegularExpressions.Regex.Escape(name) + @"\.v\d+\.zip$"), "zip name");
         string zip = Path.Combine(Root, "dist", zipName);
         using var archive = ZipFile.OpenRead(zip);
         var names = archive.Entries.Select(e => e.FullName).ToArray();
         Assert.That(names, Does.Contain(folder + "/" + name + ".dll"));
         Assert.That(names, Does.Contain(folder + "/mod.json"));
-        // version.txt (owner, 2026-12-12): the build and the UCU release it was built for, matching the zip's name.
+        // version.txt (owner, 2026-12-12, MOD7-T48): line 1 the build, as the zip's name; line 2 the UCU release it was built for.
         Assert.That(names, Does.Contain(folder + "/version.txt"));
         using (var r = new StreamReader(archive.GetEntry(folder + "/version.txt").Open()))
         {
-            string text = r.ReadToEnd();
-            string build = zipName.Substring(name.Length + 2).Split('.')[0];
-            Assert.That(text, Does.Contain(name + " v" + build), "version.txt names this build");
-            Assert.That(text, Does.Contain("Built for BATTLETECH UCU " + version), "version.txt names the UCU release");
+            string[] lines = r.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            string build = zipName.Substring(name.Length + 1, zipName.Length - name.Length - 1 - ".zip".Length);
+            Assert.That(lines, Is.EqualTo(new[] { build, version }), "version.txt: the build, then the UCU release");
         }
         Assert.That(names.All(n => n.StartsWith(folder + "/", StringComparison.Ordinal)), Is.True, "everything sits in the mod's folder");
         using (var r = new StreamReader(archive.GetEntry(folder + "/mod.json").Open()))

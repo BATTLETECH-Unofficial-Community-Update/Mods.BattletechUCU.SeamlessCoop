@@ -7,7 +7,7 @@ In this repo `/deploy` installs the mod from its own zip (owner, 2026-12-12, MOD
 
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1
 
-It builds, writes `dist\Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip` (the folder `Mods.BattletechUCU.SeamlessCoop` inside;
+It builds, writes `dist\Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (the folder `Mods.BattletechUCU.SeamlessCoop` inside;
 build = the commit number), removes every other folder of the mod (`Mods.BattletechUCU.SeamlessCoop.<release>` from
 before v50, the short-lived `SeamlessCoop`, the mods it replaces), deletes `Mods\Mods.BattletechUCU.SeamlessCoop`, extracts the zip
 into `Mods\` (keeping the player's `modstate.json` and `imported\`), and checks every installed file against the zip.

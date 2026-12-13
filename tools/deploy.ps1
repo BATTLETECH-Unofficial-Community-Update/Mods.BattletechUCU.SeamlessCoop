@@ -3,7 +3,7 @@
 # conflict"). The game gets exactly what dist\ holds, and nothing left over from an earlier build.
 #
 #   1. Builds the mod (Release; skipped with -NoBuild, as the csproj's Deploy target calls it). The csproj's CoopPackage
-#      writes dist\Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip holding the folder Mods.BattletechUCU.SeamlessCoop (MOD7-T47).
+#      writes dist\Mods.BattletechUCU.SeamlessCoop.v<build>.zip holding the folder Mods.BattletechUCU.SeamlessCoop (MOD7-T47).
 #   2. Every other folder of this mod in Mods\ (Mods.BattletechUCU.SeamlessCoop.<release> from before MOD7-T47, and the
 #      old mods it replaces and the short-lived SeamlessCoop folder: OldModFolders in the csproj) hands its player data to the new folder and is removed (Shared's
 #      adopt-mod-folders.ps1).
@@ -33,7 +33,7 @@ else {
     if ($LASTEXITCODE -ne 0) { Write-Host 'Build failed: nothing installed.' -ForegroundColor Red; exit 1 }
 }
 $zips = @(Get-ChildItem -LiteralPath (Join-Path $repo 'dist') -Filter "$modName.v*.zip")
-if ($zips.Count -ne 1) { Write-Host "dist\ should hold exactly one $modName.v<build>.v<UCU release>.zip; it holds $($zips.Count)" -ForegroundColor Red; exit 1 }
+if ($zips.Count -ne 1) { Write-Host "dist\ should hold exactly one $modName.v<build>.zip; it holds $($zips.Count)" -ForegroundColor Red; exit 1 }
 $zip = $zips[0].FullName
 Write-Host "   $zip"
 

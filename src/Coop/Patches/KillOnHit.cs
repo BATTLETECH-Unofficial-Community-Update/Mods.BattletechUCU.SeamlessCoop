@@ -77,8 +77,13 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_hooked == combat || combat?.MessageCenter == null) return;
             _hooked = combat;
             HitBySequence.Clear();
-            combat.MessageCenter.AddSubscriber(MessageCenterMessageType.OnAttackSequenceResolveDamage, OnResolve);
-            combat.MessageCenter.AddSubscriber(MessageCenterMessageType.OnAttackSequenceEnd, OnSequenceEnd);
+            // The MessageCenter outlives a battle (the game's own, as CombatFeed's listeners find): take off last battle's
+            // listeners first, or each battle adds another pair.
+            MessageCenter mc = combat.MessageCenter;
+            mc.RemoveSubscriber(MessageCenterMessageType.OnAttackSequenceResolveDamage, OnResolve);
+            mc.AddSubscriber(MessageCenterMessageType.OnAttackSequenceResolveDamage, OnResolve);
+            mc.RemoveSubscriber(MessageCenterMessageType.OnAttackSequenceEnd, OnSequenceEnd);
+            mc.AddSubscriber(MessageCenterMessageType.OnAttackSequenceEnd, OnSequenceEnd);
         }
 
         static bool Missed(int location) => location == 0 || location == 65536;

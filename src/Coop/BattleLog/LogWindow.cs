@@ -170,10 +170,10 @@ namespace Mods.BattletechUCU.Coop.BattleLog
                 else if (e.rawType == EventType.MouseUp && _resizing) { _resizing = false; SaveFrame(); e.Use(); }
 
                 // See-through; pointed at: 50% dark and the edges as handles, the one under the mouse lit.
-                // The border and its corner marks always show (owner, 2026-12-12: "the same borders on it when its not moused
-                // over, just transparent, so its not such a dramatic shift"); pointed at, the background, the lit edge, the
-                // grip and the X come in on top.
-                if (e.type == EventType.Repaint)
+                // Not pointed at, nothing but the text: the frame is fully transparent (owner, 2026-12-12, MOD7-T54: "the border
+                // around the chat window is supposed to be transparent"). Pointed at: the background, the border and its corner
+                // marks, the lit edge, the grip and the X. The text stays put either way (Draw leaves the same foot).
+                if (hover && e.type == EventType.Repaint)
                 {
                     if (hover) GameLook.Box(r, new Color(0f, 0f, 0f, 0.5f));
                     GameLook.Outline(r, new Color(1f, 1f, 1f, 0.35f), 1);
@@ -360,7 +360,8 @@ namespace Mods.BattletechUCU.Coop.BattleLog
             const float margin = 8;
             if (chatH > 0) ChatLine(new Rect(content.x + margin, content.yMax - chatH - margin, content.width - 2 * margin, chatH), e);
 
-            float bottom = chatH > 0 ? chatH + 2 * margin : (hover ? grip : 4);
+            // The same foot whether pointed at or not, so the text never shifts when the mouse comes over (MOD7-T54).
+            float bottom = chatH > 0 ? chatH + 2 * margin : Mathf.Max(grip, 4);
             var area = new Rect(content.x + 8, content.y, content.width - 16, content.height - bottom);
             Lines(area, hover || _barDrag);
         }

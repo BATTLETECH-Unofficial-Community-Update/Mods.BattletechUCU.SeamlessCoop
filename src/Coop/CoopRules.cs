@@ -655,7 +655,7 @@ namespace Mods.BattletechUCU.Coop
             return best;
         }
 
-        /// <summary>The chat icon, upper right, left of the players icon (owner, 2026-12-12: "put the chat icon back but put it
+        /// <summary>The chat icon, right in the upper-right corner (MOD7-T54; first beside the players icon, owner, 2026-12-12: "put the chat icon back but put it
         /// in the same container as the party and settings"): turns the LOG (and its chat) on and off. 20x20, its frame
         /// trimmed like the other two; one RRGGBBAA hex group a pixel, top row first.</summary>
         public static readonly string[] ChatIcon =

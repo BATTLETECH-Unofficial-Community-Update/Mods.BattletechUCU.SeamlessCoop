@@ -74,7 +74,7 @@ Everything is done with the mouse; the one key is ENTER, for chat.
 | `WinMissionMaxRewards` | `true` | WIN MISSION pays 100% C-Bills, salvage share and reputation |
 | `BattleSavesAreCoop` | `true` | Any battle save reopens co-op when loaded |
 | `GuestCanSave` | `true` | Saving works in co-op for everyone, into each player's own save folder |
-| `ShowOwnerColors` | `true` | Colour portrait borders by the Mech's player (P1 blue, P2 orange, P3 red, P4 green) |
+| `ShowOwnerColors` | `true` | Colour portrait borders by the Mech's player (P1 blue, P2 orange, P3 purple, P4 green) |
 | `ShowCoopHelp` | `true` | A short co-op note at the start of each co-op battle |
 | `AutoHost` | `true` | Loading a save starts hosting, so Steam's Invite to Game works without the MULTIPLAYER panel |
 | `HideMultiplayerButton` | `true` | Hide UCU's MULTIPLAYER button in the Esc menu (the main menu is left as it is) |

@@ -49,6 +49,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 GameInstance game = UnityGameInstance.BattleTechGame;
+                if (game?.Combat != null && Event.current.type == EventType.Repaint) { GameLook.Begin(); PortraitNames.Draw(); } // MOD7-T60
                 if (!Showing(game) || !PlayersOverlay.Exists || !CornerIcons.Pointed) return; // hidden until pointed at
                 GameLook.Begin();
                 GUI.depth = -50;

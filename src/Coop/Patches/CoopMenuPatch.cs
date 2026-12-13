@@ -88,7 +88,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch { return id; }
         }
 
-        /// <summary>A player's colour: their seat's (picked, else P1 blue, P2 orange, P3 red, P4 green), else their place in the list.</summary>
+        /// <summary>A player's colour: their seat's (picked, else P1 blue, P2 orange, P3 purple, P4 green), else their place in the list.</summary>
         internal static int ColourOf(string id, int fallback)
         {
             if (id == null) return SeatColour(fallback + 1);
@@ -98,7 +98,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             return CoopRules.DefaultColour(index >= 0 ? index : fallback);
         }
 
-        const string ColourPrefs = "Mods.BattletechUCU.Coop.SeatColours";
+        // .v2: the palette was reordered (owner, 2026-12-12, MOD7-T60: P1 the LOG's sky blue, P2 its orange, P3 purple,
+        // P4 green); a pick saved under the old order named another colour (P2 came out cyan), so it is forgotten.
+        const string ColourPrefs = "Mods.BattletechUCU.Coop.SeatColours.v2";
         static bool _coloursLoaded;
 
         /// <summary>A seat's colour (1-4). The host's picks are kept in Unity PlayerPrefs, never in a save.</summary>

@@ -318,7 +318,7 @@ namespace Mods.BattletechUCU.Coop
             var lines = new List<string>
             {
                 "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
-                "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, red = P3, green = P4. Other players' Mechs are dimmed and can't be selected.",
+                "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; each Mech's player is named above its portrait. Other players' Mechs are dimmed and can't be selected.",
                 "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); SEAMLESS COOP has WIN MISSION." : "; the host changes it.") + " The LOG (the chat icon, upper right) reports every shot and move; ENTER chats.",
             };
             if (waitingForPlayer2)
@@ -391,16 +391,16 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>
         /// The player colours (owner, 2026-12-11): one palette in the style of the first two, bright and the same strength
-        /// (each channel 40, 9F or FF). P1 starts blue, P2 orange, P3 red, P4 green (the first four); each seat may pick
+        /// (each channel 40, 9F or FF). P1 starts sky blue, P2 orange (the LOG's), P3 purple, P4 green (the first four; owner, 2026-12-12, MOD7-T60: red reads as damage); each seat may pick
         /// another from the palette in PLAYERS, never one another seat has (SeatColour, NextColour).
         /// </summary>
-        public static readonly string[] ColourNames = { "Blue", "Orange", "Red", "Green", "Yellow", "Cyan", "Purple", "Magenta", "Lime", "Pink" };
-        public static readonly string[] ColourHex = { "409FFF", "FF9F40", "FF4040", "40FF40", "FFFF40", "40FFFF", "9F40FF", "FF40FF", "9FFF40", "FF409F" };
+        public static readonly string[] ColourNames = { "Blue", "Orange", "Purple", "Green", "Yellow", "Cyan", "Red", "Magenta", "Lime", "Pink" };
+        public static readonly string[] ColourHex = { "409FFF", "FF9F40", "9F40FF", "40FF40", "FFFF40", "40FFFF", "FF4040", "FF40FF", "9FFF40", "FF409F" };
 
         /// <summary>The key a seat's picked colour is kept under (and sent to the guests by): "P1".."P4".</summary>
         public static string SeatColourKey(int seat) => "P" + seat;
 
-        /// <summary>A seat's colour: the one picked for it, else its default (P1 blue, P2 orange, P3 red, P4 green).</summary>
+        /// <summary>A seat's colour: the one picked for it, else its default (P1 blue, P2 orange, P3 purple, P4 green).</summary>
         public static int SeatColour(IDictionary<string, int> picked, int seat) =>
             picked != null && picked.TryGetValue(SeatColourKey(seat), out int c) && c >= 0 && c < ColourHex.Length ? c : DefaultColour(seat - 1);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using BattleTech;
@@ -10,6 +11,7 @@ using BattleTech.UI;
 using HarmonyLib;
 
 using Mods.BattletechUCU.Shared;
+using UnityEngine;
 
 namespace Mods.BattletechUCU.Coop.Patches
 {
@@ -97,7 +99,41 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
     }
 
-    /// <summary>Colours each lance portrait's border in its owner's colour (ShowOwnerColors; the seat's colour: P1 blue, P2 orange, P3 red, P4 green unless picked otherwise).</summary>
+    /// <summary>
+    /// Each lance portrait's player, named above it in their colour (owner, 2026-12-12, MOD7-T60: "the players name beneath
+    /// each mech slot"; then "lets put the Playername above the pilot icon, below is overlapping the quick slot bar"). OwnerColorPatch notes where each portrait is every frame; CornerMenu draws the names (IMGUI).
+    /// </summary>
+    internal static class PortraitNames
+    {
+        struct Seen { public Rect Where; public string Name; public int Colour; public int Frame; }
+        static readonly Dictionary<CombatHUDPortrait, Seen> Shown = new Dictionary<CombatHUDPortrait, Seen>();
+
+        internal static void Note(CombatHUDPortrait portrait, Rect where, string name, int colour) =>
+            Shown[portrait] = new Seen { Where = where, Name = name, Colour = colour, Frame = Time.frameCount };
+
+        /// <summary>Draws the names of the portraits seen in the last couple of frames; forgets the rest.</summary>
+        internal static void Draw()
+        {
+            if (Shown.Count == 0) return;
+            if (UnityGameInstance.BattleTechGame?.Combat == null) { Shown.Clear(); return; }
+            foreach (var gone in Shown.Where(kv => kv.Key == null || Time.frameCount - kv.Value.Frame > 2).Select(kv => kv.Key).ToList()) Shown.Remove(gone);
+            foreach (Seen s in Shown.Values)
+            {
+                if (string.IsNullOrEmpty(s.Name) || s.Where.width < 8) continue;
+                float h = Mathf.Max(14f, Mathf.Round(Screen.height / 60f));
+                // Above the portrait: below it overlaps the quick slot bar (owner, 2026-12-12).
+                var r = new Rect(s.Where.x, s.Where.y - h - 1, s.Where.width, h);
+                var style = new GUIStyle(CoopLook.Label) { alignment = TextAnchor.LowerCenter, fontSize = Mathf.RoundToInt(h * 0.8f), fontStyle = FontStyle.Bold, wordWrap = false };
+                float[] rgb = CoopRules.Rgb(s.Colour);
+                style.normal.textColor = new Color(0f, 0f, 0f, 0.85f); // a shadow keeps it readable over the map
+                CoopLook.Fit(new Rect(r.x + 1, r.y + 1, r.width, r.height), s.Name, style);
+                style.normal.textColor = new Color(rgb[0], rgb[1], rgb[2], 1f);
+                CoopLook.Fit(r, s.Name, style);
+            }
+        }
+    }
+
+    /// <summary>Colours each lance portrait's border in its owner's colour (ShowOwnerColors; the seat's colour: P1 blue, P2 orange, P3 purple, P4 green unless picked otherwise).</summary>
     [HarmonyPatch(typeof(CombatHUDPortrait), "LateUpdate")]
     internal static class OwnerColorPatch
     {
@@ -131,6 +167,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                     }).ToArray();
                 int c = CoopMenu.ColourOf(owner, Math.Max(0, MechOwnership.PlayerOf(combat, __instance.DisplayedActor) - 1));
                 color.SetValue(frame, _colours[c], null);
+                // The player's name beneath the portrait, in their colour (owner, 2026-12-12, MOD7-T60).
+                if ((frame as Component)?.transform is RectTransform rt && rt.gameObject.activeInHierarchy)
+                    PortraitNames.Note(__instance, CornerIcons.ScreenRect(rt), CoopMenu.NameOf(owner), c);
             }
             catch (Exception e)
             {

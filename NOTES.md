@@ -207,3 +207,5 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
   ADDRESS probe reply always goes through. `NetworkGameInfo` is in BattleTech.Common (not referenced): read by name.
 - Corner icons in battle (MOD7-T59): `CornerIcons.Area` sits under `CombatHUDRetreatEscMenu`'s Retreat/Escape/Menu
   buttons (their screen rect, right-aligned), off the screen edge that scrolls the camera.
+- Portrait names (MOD7-T60): `OwnerColorPatch` notes each lance portrait's screen rect (`CornerIcons.ScreenRect` of its
+  Frame) and owner; `PortraitNames.Draw` (from `CornerMenu.OnGUI`) writes the owner's name above it in their seat colour (below overlapped the quick slot bar).

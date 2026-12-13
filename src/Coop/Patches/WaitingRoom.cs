@@ -157,7 +157,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         static readonly FieldInfo Target = AccessTools.Field(GuestWaitStartPatch.Browser, "_probeSteamTarget");
         static readonly FieldInfo Port = AccessTools.Field(GuestWaitStartPatch.Browser, "_probePort");
-        static MethodBase TargetMethod() => AccessTools.Method(GuestWaitStartPatch.Browser, "StartProbe");
+        static MethodBase TargetMethod() => AccessTools.Method(AccessTools.TypeByName("BattleTech.UI.GameBrowser"), "StartProbe"); // by name, so PatchTargetTests can check it
 
         static void Postfix(object __instance, string typed)
         {

@@ -1,6 +1,6 @@
 # Mods.BattletechUCU.SeamlessCoop
 
-**Version 2.4.7-5B** (build 3) · [Web page](https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/) · [Versions](#versions)
+**v50** for UCU **2.4.7-5B** · [Web page](https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/) · [Versions](#versions)
 
 **Campaign and Career co-op for up to four players** in [BATTLETECH UCU](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU), played with the game's own saves. The host starts the game, up to three friends join from Steam, each player controls the lance slots the host gives them, and **the team stays together** through every load, mission and trip to the main menu.
 
@@ -10,18 +10,20 @@ Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). Every pl
 
 ## Install
 
-**Download the release:** [`Mods.BattletechUCU.SeamlessCoop.2.4.6-5B.zip`](https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop/raw/main/dist/Mods.BattletechUCU.SeamlessCoop.2.4.6-5B.zip) (also in [`dist/`](dist/); notes in `release/CHANGES.md`). Unzip it into `BATTLETECH-UCU\Mods\`, so you have:
+**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v50.v2.4.7-5B.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt` naming the build and the UCU release it was built for. Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
 
 ```
-BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B\Mods.BattletechUCU.SeamlessCoop.dll
-BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B\mod.json
+BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.dll
+BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\mod.json
 ```
+
+Also remove any older `Mods\Mods.BattletechUCU.SeamlessCoop.<release>` or `Mods\SeamlessCoop` folder, or the game loads the mod twice.
 
 Remove the CampaignCoop, CareerCoop and SkirmishCoop folders if you had them (building with `build.ps1` does that for you): SeamlessCoop replaces all three, and they must not be installed with it.
 
-**Or build it** (Windows, PowerShell, game closed): clone this repo and run `build.ps1` (`-GameDir "<your BATTLETECH-UCU folder>"` for another path). It clones BattletechUCU Shared beside this folder if it isn't there, builds against your UCU, writes `dist\`, and installs into `Mods\Mods.BattletechUCU.SeamlessCoop`. `test.ps1` also runs the tests.
+**Or build it** (Windows, PowerShell, game closed): clone this repo and run `build.ps1` (`-GameDir "<your BATTLETECH-UCU folder>"` for another path). It clones BattletechUCU Shared beside this folder if it isn't there, builds against your UCU, writes `dist\`, and installs into `Mods\Mods.BattletechUCU.SeamlessCoop` (`tools\deploy.ps1`: the old folders removed, the zip unzipped). `test.ps1` also runs the tests.
 
-Check it loaded: start UCU, then open `Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B\Mods.BattletechUCU.SeamlessCoop.log`. It should say `patches applied`.
+Check it loaded: start UCU, then open `Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.log`. It should say `patches applied`.
 
 ## The team stays together
 
@@ -154,7 +156,7 @@ Send `Mods.BattletechUCU.SeamlessCoop.log` (in the mod's folder) and `Player.log
 
 ## Status
 
-**2.4.7-5B, build 3** (not committed yet), for BATTLETECH UCU 2.4.7-5B and up to four players.
+**v50**, for BATTLETECH UCU 2.4.7-5B and up to four players.
 
 Played on one PC with two and three copies of the game (two Steam sessions of one account, `tools\second-player.ps1`):
 - three players: the lance split P1 M1-M2, P2 M3, P3 M4 on every screen, READY and DEPLOY, the right owner on every Mech in battle;
@@ -164,7 +166,7 @@ Not tried yet: a real Steam invite to a friend on another account, the Mech Lab 
 
 ## Versions
 
-The mod's version is always the UCU release it is built for (`TARGET_VERSION.txt`, `mod.json`). Within one UCU release the builds are counted by the commits that changed `dist\`; the date is the commit's.
+From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it; the UCU release stays in `TARGET_VERSION.txt` and `mod.json`. Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
 
 ### 2.4.7-5B
 

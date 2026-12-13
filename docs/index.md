@@ -11,7 +11,7 @@ title: Seamless Coop
 ## Install
 
 1. BATTLETECH UCU 2.4.7-5B with **Mod support** ticked (ModTek).
-2. Unzip `Mods.BattletechUCU.SeamlessCoop.2.4.7-5B.zip` into the game's `Mods` folder.
+2. Delete the old `Mods\Mods.BattletechUCU.SeamlessCoop` folder, then unzip `Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip` (the newest in `dist/`) into the game's `Mods` folder: it holds the folder `Mods.BattletechUCU.SeamlessCoop`.
 3. Every player installs the same mods at the same version.
 
 ## Play

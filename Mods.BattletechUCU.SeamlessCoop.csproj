@@ -7,10 +7,60 @@
     <ModName>Mods.BattletechUCU.SeamlessCoop</ModName>
     <SharedParts></SharedParts>
     <!-- The mods SeamlessCoop replaces (BattleLog too, owner 2026-12-12), and their earlier names: removed from the game's Mods folder on deploy. -->
-    <OldModFolders>Mods.BattletechUCU.BattleLog;Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop</OldModFolders>
+    <OldModFolders>Mods.BattletechUCU.BattleLog;Mods.BattletechUCU.CampaignCoop;Mods.BattletechUCU.CareerCoop;Mods.BattletechUCU.SkirmishCoop;Mods.BattletechUCU.MechCommander.CampaignCoop;Mods.BattletechUCU.MechCommander.CareerCoop;Mods.BattletechUCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MechCommander.SeamlessCoop;Mods.Battletech-UCU.MindAttic.SeamlessCoop;Mods.Battletech-UCU.SeamlessCoop;Mod.Battletech-UCU.SeamlessCoop;SeamlessCoop</OldModFolders>
     <SharedRepo Condition="'$(SharedRepo)' == ''">$(MSBuildProjectDirectory)\..\Mods.BattletechUCU.Shared</SharedRepo>
   </PropertyGroup>
   <Import Project="$(SharedRepo)\build\Mod.targets" />
+
+  <!-- The package (owner, 2026-12-12, MOD7-T47): the zip holds one folder with the mod's full name,
+       Mods.BattletechUCU.SeamlessCoop ("use the full name of the Mod in the folder because the DLL shows that too"), which
+       goes straight into the game's Mods folder and replaces the last one; the zip is named
+       Mods.BattletechUCU.SeamlessCoop.v<build>.v<UCU release>.zip. The build is the commit number this build belongs to:
+       the commits so far, plus one while there are uncommitted changes (they become the next commit). Commit 50 was v50;
+       each commit is one more. dist\ holds only the newest zip. The folder carries version.txt: the build and the UCU release it was built for.
+       Shared's Package step runs first (its zip is replaced). -->
+  <PropertyGroup>
+    <CoopFolder>$(ModName)</CoopFolder>
+  </PropertyGroup>
+  <Target Name="CoopBuildNumber">
+    <Exec Command="git rev-list --count HEAD" ConsoleToMSBuild="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="CoopCommits" />
+    </Exec>
+    <Exec Command="git status --porcelain -- . &quot;:(exclude)dist&quot;" ConsoleToMSBuild="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="CoopDirty" />
+    </Exec>
+    <Error Condition="'$(CoopCommits)' == ''" Text="No build number: git rev-list --count HEAD gave nothing (is git installed, is this a clone?)" />
+    <PropertyGroup>
+      <CoopBuild Condition="'$(CoopDirty)' == ''">$(CoopCommits)</CoopBuild>
+      <CoopBuild Condition="'$(CoopDirty)' != ''">$([MSBuild]::Add($(CoopCommits), 1))</CoopBuild>
+      <CoopZip>$(MSBuildProjectDirectory)\dist\$(ModName).v$(CoopBuild).v$(UcuRelease).zip</CoopZip>
+    </PropertyGroup>
+  </Target>
+  <Target Name="CoopPackage" AfterTargets="Package" DependsOnTargets="CoopBuildNumber">
+    <PropertyGroup>
+      <CoopStage>$(BaseIntermediateOutputPath)coop-package</CoopStage>
+    </PropertyGroup>
+    <ItemGroup>
+      <CoopFiles Include="$(OutDir)$(ModName).dll;$(OutDir)mod.json" />
+      <CoopData Include="$(MSBuildProjectDirectory)\data\**\*" Exclude="$(MSBuildProjectDirectory)\data\**\*.csv" />
+      <CoopOldZips Include="$(MSBuildProjectDirectory)\dist\*.zip" />
+    </ItemGroup>
+    <RemoveDir Directories="$(CoopStage)" />
+    <Copy SourceFiles="@(CoopFiles)" DestinationFolder="$(CoopStage)\$(CoopFolder)" />
+    <Copy SourceFiles="@(CoopData)" DestinationFiles="@(CoopData->'$(CoopStage)\$(CoopFolder)\data\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <!-- version.txt (owner, 2026-12-12): which build this is and the UCU release it was built for. -->
+    <WriteLinesToFile File="$(CoopStage)\$(CoopFolder)\version.txt" Lines="$(ModName) v$(CoopBuild);Built for BATTLETECH UCU $(UcuRelease)" Overwrite="true" />
+    <Delete Files="@(CoopOldZips)" />
+    <ZipDirectory SourceDirectory="$(CoopStage)" DestinationFile="$(CoopZip)" Overwrite="true" />
+    <Message Importance="high" Text="SeamlessCoop zip: $(CoopZip) (folder $(CoopFolder), build v$(CoopBuild))" />
+  </Target>
+
+  <!-- Deploy (build.ps1, -t:Deploy, Shared's nightly UCU watch): replaces Shared's, which would install a second copy as
+       Mods\<ModName>.<UCU release>. tools\deploy.ps1 removes every other folder of the mod, deletes Mods\<ModName> and
+       extracts the zip there (keeping modstate.json and imported\). -->
+  <Target Name="Deploy" DependsOnTargets="Build">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\deploy.ps1&quot; -NoBuild -GameDir &quot;$(GameDir)&quot;" />
+  </Target>
   <ItemGroup>
     <!-- Steamworks.NET, the game's own copy: the waiting room reads the host's Steam lobby (WaitingRoom.cs). -->
     <Reference Include="com.rlabrecque.steamworks.net"><HintPath>$(ManagedDir)\com.rlabrecque.steamworks.net.dll</HintPath><Private>false</Private></Reference>

@@ -10,7 +10,7 @@ namespace Mods.BattletechUCU.Coop
 {
     /// <summary>
     /// This PC's BattletechUCU mods, for the host-to-guest check that both players have the same ones (CoopRules.ModSetMismatchText):
-    /// every Mods\Mods.BattletechUCU.* folder with a mod.json, its version, for BattleMechs the imported Mechs
+    /// every Mods\Mods.BattletechUCU.* folder with a mod.json (and this mod's own folder), its version, for BattleMechs the imported Mechs
     /// (imported\mech\*.json: count and a fingerprint of names and sizes), and every Mech model folder (Mods\CAB-*) the
     /// imported Mechs load their models from: a guest without one hangs when such a Mech appears.
     /// Read once; a folder that can't be read is left out.
@@ -20,6 +20,13 @@ namespace Mods.BattletechUCU.Coop
         const string Prefix = "Mods.BattletechUCU.";
         static readonly Regex VersionField = new Regex("\"Version\"\\s*:\\s*\"([^\"]*)\"", RegexOptions.IgnoreCase);
         static List<CoopRules.ModEntry> _mine;
+
+        /// <summary>This mod's own folder, whatever it is named.</summary>
+        static IEnumerable<string> OwnFolder(string modsDir)
+        {
+            string own = (CoopCore.ModDirectory ?? "").TrimEnd('\\', '/');
+            if (!string.IsNullOrEmpty(own) && Directory.Exists(own) && string.Equals(Path.GetDirectoryName(own), modsDir, StringComparison.OrdinalIgnoreCase)) yield return own;
+        }
 
         internal static List<CoopRules.ModEntry> Mine
         {
@@ -31,14 +38,16 @@ namespace Mods.BattletechUCU.Coop
                 {
                     string modsDir = Path.GetDirectoryName((CoopCore.ModDirectory ?? "").TrimEnd('\\', '/'));
                     if (!string.IsNullOrEmpty(modsDir) && Directory.Exists(modsDir))
-                        foreach (string dir in Directory.GetDirectories(modsDir, Prefix + "*").OrderBy(d => d, StringComparer.Ordinal))
+                        // This mod's own folder, whatever it is named: listed too.
+                        foreach (string dir in Directory.GetDirectories(modsDir, Prefix + "*").Concat(OwnFolder(modsDir)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(d => d, StringComparer.Ordinal))
                         {
                             try
                             {
                                 string json = Path.Combine(dir, "mod.json");
                                 if (!File.Exists(json)) continue;
                                 Match v = VersionField.Match(File.ReadAllText(json));
-                                var entry = new CoopRules.ModEntry { Name = CoopRules.ModFolderName(Path.GetFileName(dir).Substring(Prefix.Length)), Version = v.Success ? v.Groups[1].Value : "" };
+                                string folder = Path.GetFileName(dir);
+                                var entry = new CoopRules.ModEntry { Name = CoopRules.ModFolderName(folder.StartsWith(Prefix, StringComparison.Ordinal) ? folder.Substring(Prefix.Length) : folder), Version = v.Success ? v.Groups[1].Value : "" };
                                 string mechs = Path.Combine(Path.Combine(dir, "imported"), "mech");
                                 if (Directory.Exists(mechs))
                                 {

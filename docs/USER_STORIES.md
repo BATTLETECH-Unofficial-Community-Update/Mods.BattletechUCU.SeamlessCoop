@@ -66,3 +66,5 @@ _Nothing recorded yet._
 | MOD7-T43 | 2026-12-12 | fix | closed | Bug hunt: SeamlessCoop whole source | bughunt 2026-12-12: build |
 | MOD7-T44 | 2026-12-12 | feature | closed | Chat icon back: three hidden icons (chat, players, cog) in a 60x20 upper-right block; chat toggles the log, LOG WINDOW leaves SEAMLESS COOP | IconTests.TheChatIconIsTheOwners |
 | MOD7-T45 | 2026-12-12 | fix | closed | Bug hunt 2: the older patches SeamlessCoop's first hunt only grepped | bughunt 2026-12-13: build |
+| MOD7-T46 | 2026-12-12 | chore | closed | /deploy for SeamlessCoop: build the dist zip, then unzip that zip into the game's Mods folder | tools/deploy.ps1 |
+| MOD7-T47 | 2026-12-12 | feature | closed | Package as SeamlessCoop\ in Mods.BattletechUCU.SeamlessCoop.v{N}.v{UCU release}.zip, N = the commit number (v50 next, +1 every commit) | PackageTests.ReleaseZipMatchesThisBuild |

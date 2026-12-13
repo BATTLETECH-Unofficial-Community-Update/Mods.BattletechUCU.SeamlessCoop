@@ -98,7 +98,7 @@ public class PackageTests
     [Test]
     public void TheDllNeedsOnlyWhatUcuHas()
     {
-        var allowed = new[] { "mscorlib", "System", "System.Core", "netstandard", "Assembly-CSharp", "0Harmony", "UnityEngine", "UnityEngine.CoreModule", "UnityEngine.IMGUIModule", "UnityEngine.TextRenderingModule", "UnityEngine.UIModule", "UnityEngine.UI", "Unity.TextMeshPro" };
+        var allowed = new[] { "mscorlib", "System", "System.Core", "netstandard", "Assembly-CSharp", "0Harmony", "UnityEngine", "UnityEngine.CoreModule", "UnityEngine.IMGUIModule", "UnityEngine.TextRenderingModule", "UnityEngine.UIModule", "UnityEngine.UI", "Unity.TextMeshPro", "com.rlabrecque.steamworks.net" }; // Steamworks: UCU's own, in Managed
         var refs = ModuleDefinition.ReadModule(GameFiles.ModDll).AssemblyReferences.Select(r => r.Name).ToArray();
         Assert.That(refs.Except(allowed), Is.Empty, "references: " + string.Join(", ", refs));
         Assert.That(refs, Does.Not.Contain("Newtonsoft.Json"), "a fixed Newtonsoft.Json version could fail to load in UCU");

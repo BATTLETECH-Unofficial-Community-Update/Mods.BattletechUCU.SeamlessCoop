@@ -6,7 +6,7 @@ namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
     /// The three icons in the upper-right corner, side by side, drawn bare (no box or border): left to right the players icon
-    /// (PLAYERS), the cog (SEAMLESS COOP) and the chat icon (the LOG on and off) in the corner (MOD7-T54) (owner, 2026-12-12: "put Party and Settings in the upper right
+    /// (PLAYERS), the cog (CO-OP SETTINGS) and the chat icon (the LOG on and off) in the corner (MOD7-T54) (owner, 2026-12-12: "put Party and Settings in the upper right
     /// corner side by side"; "put them RIGHT in the corner, 0px offset"). Each toggles the one window: a click opens its
     /// page, a second click closes it, a click on the other switches to its page. Invisible, and taking no clicks, until
     /// the mouse is in the 64x20 px area around them (owner, 2026-12-12: "invisible until you hover over a container around
@@ -104,7 +104,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
 
         /// <summary>The chat icon's click: the LOG (and its chat) on or off (owner, 2026-12-12: "the chat button turns the log
-        /// on and off"; the LOG WINDOW switch in SEAMLESS COOP is gone).</summary>
+        /// on and off"; the LOG WINDOW switch in CO-OP SETTINGS is gone).</summary>
         internal static void ToggleLog() => BattleLog.LogPanel.Shown = !BattleLog.LogPanel.Shown;
 
         /// <summary>Draws the bare icon at r, a little dimmer unless pointed at; true when it is clicked.</summary>

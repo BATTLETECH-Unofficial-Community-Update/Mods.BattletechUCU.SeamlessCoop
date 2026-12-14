@@ -100,6 +100,9 @@ public class PackageTests
     {
         var allowed = new[] { "mscorlib", "System", "System.Core", "netstandard", "Assembly-CSharp", "0Harmony", "UnityEngine", "UnityEngine.CoreModule", "UnityEngine.IMGUIModule", "UnityEngine.TextRenderingModule", "UnityEngine.UIModule", "UnityEngine.UI", "Unity.TextMeshPro", "com.rlabrecque.steamworks.net" }; // Steamworks: UCU's own, in Managed
         var refs = ModuleDefinition.ReadModule(GameFiles.ModDll).AssemblyReferences.Select(r => r.Name).ToArray();
+        // A Unity 7 (CoreCLR) build references the split BCL (System.Runtime, System.Linq, ...): allowed when UCU ships it.
+        string managed = Path.GetDirectoryName(GameFiles.GameDll);
+        if (File.Exists(GameFiles.GameDll)) allowed = allowed.Concat(refs.Where(r => File.Exists(Path.Combine(managed, r + ".dll")))).ToArray();
         Assert.That(refs.Except(allowed), Is.Empty, "references: " + string.Join(", ", refs));
         Assert.That(refs, Does.Not.Contain("Newtonsoft.Json"), "a fixed Newtonsoft.Json version could fail to load in UCU");
     }

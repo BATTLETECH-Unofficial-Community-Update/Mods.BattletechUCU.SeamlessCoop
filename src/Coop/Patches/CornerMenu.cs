@@ -13,8 +13,8 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// The three icons in the upper-right corner, side by side (owner, 2026-12-12): the chat icon turns the LOG on and off,
     /// the players icon opens PLAYERS, the party
     /// (who is here, which lance slots M1-M4 each controls, KICK, STEAM INVITE, YOUR ADDRESS; PlayersOverlay draws it), and
-    /// the cog (between it and the chat icon in the corner) opens SEAMLESS COOP, the settings. Both open in the same centred window
-    /// (SeamlessCoopScreen: "make PARTY window open in the same style as the SEAMLESS COOP SETTINGS popup"), which draws
+    /// the cog (between it and the chat icon in the corner) opens CO-OP SETTINGS. Both open in the same centred window
+    /// (SeamlessCoopScreen: "make PARTY window open in the same style as the CO-OP SETTINGS popup"), which draws
     /// the icons itself while it is open. On the ship, in missions and on the main menu (InviteFromMainMenu: a party forms
     /// there), never over a loading screen (SeamlessCoopScreen.Allowed). Bare icons, no box or border, and invisible until
     /// the mouse is in their 64x20 px corner (CornerIcons.Area).

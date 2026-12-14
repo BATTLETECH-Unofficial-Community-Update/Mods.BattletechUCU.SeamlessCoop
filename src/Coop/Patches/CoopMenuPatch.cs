@@ -314,7 +314,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 // UCU shows its MULTIPLAYER again on every refresh (RefreshCampaignButtons), so hide it after each one:
-                // friends join from PLAYERS. Nothing is added to the Esc menu (its Settings has SEAMLESS COOP).
+                // friends join from PLAYERS. Nothing is added to the Esc menu (its Settings has CO-OP SETTINGS).
                 object mp = MultiplayerField?.GetValue(__instance);
                 if (Unity.Alive(mp)) { Unity.Call(Unity.Get(mp, "gameObject"), "SetActive", false); HidMultiplayer = true; }
             }

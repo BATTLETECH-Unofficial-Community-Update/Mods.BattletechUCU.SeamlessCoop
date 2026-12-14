@@ -80,6 +80,6 @@ public class SkullMenuTests
         Assert.That(all, Does.Contain("M1"));
         Assert.That(all, Does.Contain("READY"));
         Assert.That(all, Does.Not.Contain("'Mech"));
-        Assert.That(all, Does.Contain("SEAMLESS COOP"), "the MANUAL points to the settings screen");
+        Assert.That(all, Does.Contain("CO-OP SETTINGS"), "the MANUAL points to the settings screen");
     }
 }

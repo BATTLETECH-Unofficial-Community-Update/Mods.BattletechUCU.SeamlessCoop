@@ -319,7 +319,7 @@ namespace Mods.BattletechUCU.Coop
             {
                 "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
                 "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; each Mech's player is named above its portrait. Other players' Mechs are dimmed and can't be selected.",
-                "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); SEAMLESS COOP has WIN MISSION." : "; the host changes it.") + " The LOG (the chat icon, upper right) reports every shot and move; ENTER chats.",
+                "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); CO-OP SETTINGS has WIN MISSION." : "; the host changes it.") + " The LOG (the chat icon, upper right) reports every shot and move; ENTER chats.",
             };
             if (waitingForPlayer2)
                 lines.Add("Your friend can join this battle now: in Steam, right-click them > Invite to Game. Until then you control every Mech; once they're in, " + GuestGetsText(true) + ".");
@@ -332,11 +332,11 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The MANUAL popup's title, on every page (owner, 2026-12-12: "make sure the title is always 'Seamless Coop
         /// v{bucuVersion}'"): the UCU release this build is for.</summary>
-        public static string ManualTitle(string version) => "Seamless Coop v" + version;
+        public static string ManualTitle(string version) => "Co-op v" + version;
 
         /// <summary>
         /// The MANUAL (owner, 2026-12-12: rewritten to match the mod as it is; "teach the player from screen 1 how to use the
-        /// mod"): popups at the main menu each time the game begins, one section a page, in play order; SEAMLESS COOP >
+        /// mod"): popups at the main menu each time the game begins, one section a page, in play order; CO-OP SETTINGS >
         /// OPEN MANUAL shows them again. Each popup's title is ManualTitle; the section name heads its text. Mouse only,
         /// except ENTER and ESC for chat.
         /// </summary>
@@ -348,10 +348,10 @@ namespace Mods.BattletechUCU.Coop
                 ("WELCOME",
                  "Campaign and Career for up to four players, on UCU's own multiplayer. The host is P1 and everyone plays in the host's company: its Mechs, MechWarriors and money. Skirmish stays as UCU has it.\n\n"
                  + "Saves stay the game's own: nothing co-op goes into them.\n\n"
-                 + "This MANUAL opens each time the game begins; BACK and NEXT page through it. SEAMLESS COOP > OPEN MANUAL shows it again."),
+                 + "This MANUAL opens each time the game begins; BACK and NEXT page through it. CO-OP SETTINGS > OPEN MANUAL shows it again."),
                 ("WHAT IS ON THE SCREEN",
                  b + "On the main menu, the ship and in missions (nothing else is added to the main menu).\n"
-                 + b + "The upper-right corner hides three icons: point at it to see them. The chat icon turns the LOG on and off; the players icon opens PLAYERS, the party; the cog opens SEAMLESS COOP, the settings. PLAYERS and SEAMLESS COOP open in the middle of the screen; the icon again, CLOSE or ESC closes it.\n"
+                 + b + "The upper-right corner hides three icons: point at it to see them. The chat icon turns the LOG on and off; the players icon opens PLAYERS, the party; the cog opens CO-OP SETTINGS. PLAYERS and CO-OP SETTINGS open in the middle of the screen; the icon again, CLOSE or ESC closes it.\n"
                  + b + "The LOG, once the chat icon turns it on: see-through, lower left to start. Point at it for its handles: the grip top left moves it, the X top right turns it off, an edge or corner sizes it."),
                 ("MAKE A PARTY",
                  b + "The party can form already at the main menu: the host invites from PLAYERS there, and friends wait. When the host loads a Campaign or Career save, hosting starts by itself and everyone waiting comes in.\n"
@@ -384,7 +384,7 @@ namespace Mods.BattletechUCU.Coop
                  + b + "Everyone sees the conversations, videos and events; only the host picks the answers."),
                 ("SETTINGS AND CHEATS",
                  b + "Anyone may save, into their own folder. Who controls which slot lasts until the game closes.\n"
-                 + b + "SEAMLESS COOP: OPEN MANUAL, TEXT SIZE, SKIP INTROS.\n"
+                 + b + "CO-OP SETTINGS: OPEN MANUAL, TEXT SIZE, SKIP INTROS.\n"
                  + b + "CHEATS, for the host, one click each: on the ship REPAIR ALL; in battle KILL ON HIT (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), WIN MISSION (the mission is won, paid in full) and RESTOCK ALL AMMO. Every player's game follows."),
             };
         }
@@ -723,7 +723,7 @@ namespace Mods.BattletechUCU.Coop
 "FFFFFF63FFFFFF88FFFFFF86FFFFFF87FFFFFF87FFFFFF86FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF86FFFFFF86FFFFFF86FFFFFF86FFFFFF88FFFFFF63"
         };
 
-        /// <summary>The cog, upper-right corner: SEAMLESS COOP (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
+        /// <summary>The cog, upper-right corner: CO-OP SETTINGS (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
         /// 2026-12-12: "try making the 24x24 pixel buttons smaller by trimming off the brown exterior"), one RRGGBBAA per pixel, rows top to bottom; drawn bare, as it is.</summary>
         public static readonly string[] SettingsIcon =
         {

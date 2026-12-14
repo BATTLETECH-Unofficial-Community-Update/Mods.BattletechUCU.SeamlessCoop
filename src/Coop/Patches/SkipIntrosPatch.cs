@@ -11,7 +11,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// Skip intros (owner, 2026-12-10: on by default, to get into the game faster): the boot logos and the opening video
     /// are skipped. UCU already has the switch, <c>BattleTech.SkipIntro.Enabled</c>, which SplashLauncher (logos) and
     /// IntroCinematicLauncher (video) check; it is normally turned on with the launch option --skip-intro. This turns it
-    /// on unless the player turned it off under SEAMLESS COOP (kept in Unity PlayerPrefs, as the game keeps its
+    /// on unless the player turned it off under CO-OP SETTINGS (kept in Unity PlayerPrefs, as the game keeps its
     /// own preferences) or launched with --no-skip-intro. If the mod loads after the logos have started, they finish
     /// early: SplashLauncher checks the switch every frame.
     /// </summary>
@@ -91,7 +91,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 if (__result || SkipIntros.NoSkipFlag || !SkipIntros.On) return;
                 __result = true;
-                if (!_logged) { _logged = true; Log.Info("skip intros: boot logos and opening video skipped (SEAMLESS COOP (the cog) to turn off)"); }
+                if (!_logged) { _logged = true; Log.Info("skip intros: boot logos and opening video skipped (CO-OP SETTINGS (the cog) to turn off)"); }
             }
             catch (Exception e) { Log.Error("skip intros: left to UCU", e); }
         }

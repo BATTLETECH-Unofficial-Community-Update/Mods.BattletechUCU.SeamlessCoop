@@ -11,7 +11,7 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The mod's settings, the SEAMLESS COOP screen's page (owner, 2026-12-12: "all settings properly organized in one
+    /// The mod's settings, the CO-OP SETTINGS screen's page (owner, 2026-12-12: "all settings properly organized in one
     /// simple screen"): OPEN MANUAL; TEXT SIZE; SKIP INTROS; and for the host the CHEATS,
     /// three a row, one click each: REPAIR ALL on the ship; KILL ON HIT (a switch), WIN MISSION and RESTOCK ALL AMMO in
     /// battle. Kept in PlayerPrefs at once (no SAVE needed). Drawn by SeamlessCoopScreen.
@@ -107,7 +107,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (game.Combat != null)
                 {
                     cheats.Add(("KILL ON HIT", () => KillOnHit.Toggle(game.Combat)));
-                    cheats.Add(("WIN MISSION", () => WinMission.Win(game.Combat, "SEAMLESS COOP")));
+                    cheats.Add(("WIN MISSION", () => WinMission.Win(game.Combat, "CO-OP SETTINGS")));
                     cheats.Add(("RESTOCK ALL AMMO", () => RestockAmmo.Run(game.Combat)));
                 }
                 else cheats.Add(("REPAIR ALL", RepairAll.Run));

@@ -24,7 +24,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
     ///  - rounds: OnRoundBegin;
     ///  - co-op events (Post) and chat (Chat.cs).
     /// Each line carries its kind and whether it is about an enemy; the window shows the kinds the player chose
-    /// (SEAMLESS COOP). Moved here from the BattleLog mod (owner, 2026-12-12: the battle log is part of SeamlessCoop).
+    /// (CO-OP SETTINGS). Moved here from the BattleLog mod (owner, 2026-12-12: the battle log is part of SeamlessCoop).
     /// </summary>
     internal static class Feed
     {

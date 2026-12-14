@@ -13,7 +13,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
     public enum Order { Done, Reserve, Brace, SensorLock, StartUp, StandUp, Eject, Vent }
 
     /// <summary>
-    /// What kind of line it is (owner, 2026-12-12: SEAMLESS COOP decides which kinds the log shows; all of them by
+    /// What kind of line it is (owner, 2026-12-12: CO-OP SETTINGS decides which kinds the log shows; all of them by
     /// default). Enemy is not a kind but a flag on the line: ENEMIES hides every line about an enemy unit.
     /// </summary>
     public enum LogKind { Shot, Damage, Move, Order, Status, Round, Coop, Chat, Crit, Destroyed, Injury }
@@ -83,7 +83,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
             return sb + (rear ? " (rear)" : "");
         }
 
-        /// <summary>Every kind of line, in the order SEAMLESS COOP lists them, with its label.</summary>
+        /// <summary>Every kind of line, in the order CO-OP SETTINGS lists them, with its label.</summary>
         public static readonly (LogKind kind, string label)[] Kinds =
         {
             (LogKind.Shot, "SHOTS AND TARGETS"), (LogKind.Damage, "DAMAGE"), (LogKind.Move, "MOVES"), (LogKind.Order, "ORDERS"),

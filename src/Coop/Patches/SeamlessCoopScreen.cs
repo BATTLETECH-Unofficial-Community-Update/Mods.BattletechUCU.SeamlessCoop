@@ -7,7 +7,7 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// SEAMLESS COOP: the mod's one settings page in a window of its own (owner, 2026-12-12: "all settings properly
+    /// CO-OP SETTINGS: the mod's one settings page in a window of its own (owner, 2026-12-12: "all settings properly
     /// organized in one simple screen"; "a cog icon next to the party icon that pops up the stand alone Seamless Coop
     /// settings screen"), opened by the cog in the upper-right corner (drawn by CornerMenu), on the ship and in missions only.
     /// Nothing is added to the main menu or the game's Settings ("main menu remains untouched").
@@ -15,7 +15,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// CLOSE or ESC closes it. The chat is the LOG, the icon in the lower left.
     ///
     /// PLAYERS, the party (invites, YOUR ADDRESS, kick, who controls which Mech), opens in the same window (owner,
-    /// 2026-12-12: "make PARTY window open in the same style as the SEAMLESS COOP SETTINGS popup, that way you can more
+    /// 2026-12-12: "make PARTY window open in the same style as the CO-OP SETTINGS popup, that way you can more
     /// easily work with it and rearrange who own what mechs once deployed"), from the players icon in the upper right.
     /// Both icons stay drawn over the window and toggle it.
     /// </summary>
@@ -65,9 +65,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                 _instance._open = true;
                 _instance._players = players;
                 _instance._openedOn = PlayersOverlay.ScreenKey;
-                Log.Info((players ? "PLAYERS" : "SEAMLESS COOP") + " opened");
+                Log.Info((players ? "PLAYERS" : "CO-OP SETTINGS") + " opened");
             }
-            catch (Exception e) { Log.Error("could not open SEAMLESS COOP", e); }
+            catch (Exception e) { Log.Error("could not open CO-OP SETTINGS", e); }
         }
 
         internal static void Close()
@@ -76,7 +76,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             _instance._open = false;
             _instance.Catch(false);
             PlayersOverlay.CancelDrag();
-            Log.Info((_instance._players ? "PLAYERS" : "SEAMLESS COOP") + " closed");
+            Log.Info((_instance._players ? "PLAYERS" : "CO-OP SETTINGS") + " closed");
         }
 
         void OnGUI()
@@ -108,7 +108,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 // The head: the title and CLOSE share one margin from the window's edges (owner, 2026-12-12: "fix the offset
                 // of the close button").
                 float pad = font * 0.8f, bw = font * 7f, bh = font * 1.9f, headH = bh + 2 * pad;
-                GUI.Label(new Rect(panel.x + pad, panel.y + pad, panel.width - 3 * pad - bw, bh), _players ? "PLAYERS" : "SEAMLESS COOP", _title);
+                GUI.Label(new Rect(panel.x + pad, panel.y + pad, panel.width - 3 * pad - bw, bh), _players ? "PLAYERS" : "CO-OP SETTINGS", _title);
                 bool close = CoopLook.Btn(new Rect(panel.xMax - pad - bw, panel.y + pad, bw, bh), "CLOSE", true, false, _button);
                 var body = new Rect(panel.x + pad, panel.y + headH, panel.width - 2 * pad, panel.height - headH - pad);
                 if (_players) PlayersOverlay.Draw(body, Mathf.RoundToInt(font * BattleLog.PanelOptions.TextScale));
@@ -132,7 +132,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 _open = false;
                 Catch(false);
-                Log.Error("SEAMLESS COOP failed and closed", ex);
+                Log.Error("CO-OP SETTINGS failed and closed", ex);
             }
         }
 
@@ -163,7 +163,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 }
                 if (_catcher != null && _catcher.activeSelf != on) _catcher.SetActive(on);
             }
-            catch (Exception e) { Log.Error("SEAMLESS COOP: could not keep clicks off the game", e); }
+            catch (Exception e) { Log.Error("CO-OP SETTINGS: could not keep clicks off the game", e); }
         }
     }
 }

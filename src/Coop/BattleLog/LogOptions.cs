@@ -27,7 +27,7 @@ namespace Mods.BattletechUCU.Coop.BattleLog
     }
 
     /// <summary>
-    /// The windows' TEXT SIZE (SEAMLESS COOP), kept in Unity PlayerPrefs.
+    /// The windows' TEXT SIZE (CO-OP SETTINGS), kept in Unity PlayerPrefs.
     /// </summary>
     internal static class PanelOptions
     {

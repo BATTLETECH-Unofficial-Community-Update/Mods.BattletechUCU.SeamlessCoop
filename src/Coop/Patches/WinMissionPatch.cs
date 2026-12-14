@@ -10,7 +10,7 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// Escape hatch: in battle, SEAMLESS COOP (the cog) > WIN MISSION wins the mission. It does what
+    /// Escape hatch: in battle, CO-OP SETTINGS (the cog) > WIN MISSION wins the mission. It does what
     /// the game's own debug "complete all contract objectives" does (CombatDebugHUD.DEBUG_CompleteAllContractObjectives):
     /// every contract objective succeeds, then the normal mission-complete follows: results, pay, salvage, story.
     ///
@@ -76,7 +76,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!Allowed(combat))
                 {
                     Log.Info("win mission refused: in a co-op battle only the host can win it");
-                    CoopHelp.Show("WIN MISSION", "In a co-op battle only the host can win the mission. Ask them to use SEAMLESS COOP (the cog) > WIN MISSION; your game follows theirs.");
+                    CoopHelp.Show("WIN MISSION", "In a co-op battle only the host can win the mission. Ask them to use CO-OP SETTINGS (the cog) > WIN MISSION; your game follows theirs.");
                     return false;
                 }
                 int enemies = CoopCore.Settings.WinTakesAllSalvage ? TakeOutEnemies(combat) : 0;

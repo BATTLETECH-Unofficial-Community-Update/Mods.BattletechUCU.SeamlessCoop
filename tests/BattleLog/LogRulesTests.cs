@@ -135,7 +135,7 @@ public class LogRulesTests
     public void EveryKindShowsByDefaultAndEachCanBeHidden()
     {
         var all = (LogKind[])System.Enum.GetValues(typeof(LogKind));
-        Assert.That(LogRules.Kinds.Select(k => k.kind), Is.EquivalentTo(all), "SEAMLESS COOP lists every kind once");
+        Assert.That(LogRules.Kinds.Select(k => k.kind), Is.EquivalentTo(all), "CO-OP SETTINGS lists every kind once");
         foreach (LogKind k in all)
         {
             var e = new Entry { Text = "x", Kind = k };

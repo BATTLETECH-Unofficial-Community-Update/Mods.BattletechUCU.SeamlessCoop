@@ -266,11 +266,11 @@ namespace Mods.BattletechUCU.Coop
         public bool ShowPlayersOverlay = true;
 
         /// <summary>Skip the boot logos and the opening video (UCU's skip-intro, on without the launch option). The
-        /// default; the checkbox under SEAMLESS COOP changes it and is remembered (SkipIntros.cs).</summary>
+        /// default; the checkbox under CO-OP SETTINGS changes it and is remembered (SkipIntros.cs).</summary>
         public bool SkipIntros = true;
 
         /// <summary>The MANUAL popups don't open at the main menu (owner, 2026-12-12, MOD7-T62: "add a SKIP MANUAL option under
-        /// the SKIP INTROS and have it set to true for now"); OPEN MANUAL in SEAMLESS COOP still shows them.</summary>
+        /// the SKIP INTROS and have it set to true for now"); OPEN MANUAL in CO-OP SETTINGS still shows them.</summary>
         public bool SkipManual = true;
 
         /// <summary>Player 2 may use every ship screen (Mech Bay, Store, Barracks, Engineering, Star Map, contracts, events):

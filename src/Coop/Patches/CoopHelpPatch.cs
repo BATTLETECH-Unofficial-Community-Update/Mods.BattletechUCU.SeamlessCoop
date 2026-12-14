@@ -74,7 +74,7 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// <summary>
     /// The MANUAL (owner, 2026-12-12: "the manual has to go back to the main menu screen as a multipage popup"): the game's
     /// own popup, one section of CoopRules.InfoPages a page, BACK / NEXT / CLOSE. It shows by itself when the game begins
-    /// (owner, 2026-12-12: the first time the main menu appears after each start of the game); OPEN MANUAL in SEAMLESS COOP
+    /// (owner, 2026-12-12: the first time the main menu appears after each start of the game); OPEN MANUAL in CO-OP SETTINGS
     /// open it again.
     /// </summary>
     internal static class CoopManual

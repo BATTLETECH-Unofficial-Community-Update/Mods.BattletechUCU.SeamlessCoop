@@ -9,7 +9,7 @@
     Shared (beside this repo) supplies the common code the rules use.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <Nullable>disable</Nullable>
     <SharedRepo Condition="'$(SharedRepo)' == ''">$(MSBuildProjectDirectory)\..\..\Mods.BattletechUCU.Shared</SharedRepo>

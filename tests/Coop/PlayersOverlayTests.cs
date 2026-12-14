@@ -35,13 +35,5 @@ public class PlayersOverlayTests
         Assert.That(CoopRules.OverlayScreenKey(false, false), Is.EqualTo("Menu"));
     }
 
-    [Test]
-    public void TheTextSizeHasStepsAroundTheGamesOwn()
-    {
-        // Owner, 2026-12-12: SETTINGS > TEXT SIZE.
-        Assert.That(CoopRules.TextSizeSteps, Does.Contain(100));
-        Assert.That(CoopRules.TextSizeSteps[CoopRules.NearestTextSizeStep(100)], Is.EqualTo(100));
-        Assert.That(CoopRules.TextSizeSteps[CoopRules.NearestTextSizeStep(10)], Is.EqualTo(CoopRules.TextSizeSteps.Min()));
-    }
 
 }

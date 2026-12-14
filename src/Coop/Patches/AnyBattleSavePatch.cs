@@ -86,7 +86,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 __result = false;
                 return false;
             }
-            if (!CoopCore.Settings.BattleSavesAreCoop) return true;
+            if (!CoopCore.Settings.BattleSavesAreCoop || !Party.Formed) return true; // no party: the save loads as UCU loads it
             try
             {
                 string instance = gameInstance?.Simulation?.InstanceGUID;
@@ -106,7 +106,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                         existing.Save(instance);
                         Log.Info("battle save loaded: its co-op record was for fewer players; reopened for " + size);
                     }
-                    Log.Info("battle save loaded: it has a co-op record; co-op session reopens, players take their Mechs when they join (" + CoopRules.PlanText() + ")");
+                    Log.Info("battle save loaded: it has a co-op record; co-op session reopens, players who join watch until the next drop");
                     return true;
                 }
                 var record = new CampaignCoopRecord { ContractGuid = contract, HostPlayerId = hostId, MaxPlayers = CoopRules.SessionSize(CoopCore.Settings.MaxPlayers) };
@@ -192,8 +192,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (!Player2Seat.IsOpen(__instance)) return;
                 CampaignSidecar sidecar = Player2Seat.SidecarRef(__instance);
                 bool banned = sidecar != null && sidecar.Banned(playerId);
-                bool already = FixedLanceSplitPatch.Clients(__instance).Any(c => c?.PlayerID == playerId);
-                if (!CoopRules.CanJoinBattle(playerId, Player2Seat.HostId, banned, already, FixedLanceSplitPatch.ClientCount(__instance))) return;
+                bool already = HostRefs.Clients(__instance).Any(c => c?.PlayerID == playerId);
+                if (!CoopRules.CanJoinBattle(playerId, Player2Seat.HostId, banned, already, HostRefs.ClientCount(__instance))) return;
                 __result = true;
             }
             catch (Exception e)
@@ -212,6 +212,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 if (pending == null || !Player2Seat.IsOpen(__instance) || !__instance.IsContractRosterMember(pending.PlayerID)) return;
+                if (__instance.IsBanned(pending.PlayerID) || !Party.Known(__instance, pending.PlayerID)) return; // someone new: UCU's own approval
                 IGameServer server = Player2Seat.ServerRef(__instance);
                 if (server?.JoinGate == null) return;
                 server.JoinGate.Accept(pending.PlayerID);
@@ -236,12 +237,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string id = session?.PlayerID;
                 if (id == null || id == CoopMenu.LocalId || !Player2Seat.IsOpen(host)) return;
                 CoopUnitMap map = Player2Seat.Game.NetworkGameInstance.CoopUnitMap;
-                var ids = FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(p => !string.IsNullOrEmpty(p) && p != CoopMenu.LocalId).ToList();
+                var ids = HostRefs.Clients(host).Select(c => c?.PlayerID).Where(p => !string.IsNullOrEmpty(p) && p != CoopMenu.LocalId).ToList();
                 if (!ids.Contains(id)) ids.Add(id);
                 Seats.Book.Seat(ids);
-                Seats.TickCountPlan(); // a new seat deals the lance now, so this player's slots below are the dealt ones
                 int seat = Seats.Book.SeatOf(id);
-                List<int> slots = seat == 0 ? new List<int>() : CoopRules.SlotsOf(LanceSplit.Seat(seat), map?.SlotOwners.Count ?? CoopRules.MinLanceSlots);
+                var slots = new List<int>(); // a new player observes until the next drop; the host gives slots with UCU's OWNER popup
                 string hostId = Player2Seat.HostId;
 
                 Player2Seat.RosterRef(host).Add(id);

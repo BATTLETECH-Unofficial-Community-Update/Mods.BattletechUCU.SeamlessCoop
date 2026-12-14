@@ -61,7 +61,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             CampaignSessionHost host = CampaignSessionHost.Active;
             if (host == null || Links == null) return null;
-            foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host))
+            foreach (NetworkSession s in HostRefs.Clients(host))
             {
                 if (s?.PlayerID != playerId || s.Socket == null || !SteamSocket.IsInstanceOfType(s.Socket)) continue;
                 if (!(Links.GetValue(s.Socket) is IDictionary links)) return null;

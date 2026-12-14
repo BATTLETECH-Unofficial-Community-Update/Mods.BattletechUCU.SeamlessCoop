@@ -32,7 +32,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (!CoopRules.HostedBattleIsCoop(CoopCore.Settings.HostedBattlesAreCoop, host != null,
-                        host == null ? 0 : FixedLanceSplitPatch.ClientCount(host), false)) return;
+                        host == null ? 0 : HostRefs.ClientCount(host), false)) return;
                 __result = true;
                 Log.Info("contract launched while hosting with nobody connected: it starts as a co-op battle, so a friend can join mid-battle");
             }
@@ -61,7 +61,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Player2Seat.ContractGuid = null;
                 if (host == null || contract == null) return;
                 Player2Seat.ContractGuid = contract.GUID;
-                int here = FixedLanceSplitPatch.ClientCount(host);
+                int here = HostRefs.ClientCount(host);
                 Log.Info("battle open to join: " + here + " friend(s) at launch; anyone joining later takes their seat's Mechs between two Mech turns (up to " + LanceSplit.MaxPlayers + " players)");
             }
             catch (Exception e)
@@ -85,7 +85,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         {
             try
             {
-                if (__instance == null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, CoopModes.On(__instance.IsCareerMode()),
+                if (__instance == null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, Party.Formed, CoopModes.On(__instance.IsCareerMode()),
                         CampaignPermissions.IsClient, CampaignSessionHost.Active != null)) return;
                 AutoHost.TryHost("contract starting", noWait: true);
             }
@@ -125,7 +125,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 SimGameState sim = __instance?.Simulation;
-                if (sim == null || contract == null || __instance.Combat != null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, CoopModes.On(sim.IsCareerMode()),
+                if (sim == null || contract == null || __instance.Combat != null || !CoopRules.ShouldHostBeforeContract(CoopCore.Settings.AutoHost, Party.Formed, CoopModes.On(sim.IsCareerMode()),
                         CampaignPermissions.IsClient, CampaignSessionHost.Active != null)) return true;
                 Log.Info("contract launching with nobody hosting (a save from the mission's start): hosting first, so friends can drop in");
                 if (!AutoHost.TryHost("contract launching", noWait: true) || CampaignSessionHost.Active == null) return true;

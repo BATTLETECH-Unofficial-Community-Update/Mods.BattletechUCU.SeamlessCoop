@@ -7,27 +7,17 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// CO-OP SETTINGS: the mod's one settings page in a window of its own (owner, 2026-12-12: "all settings properly
-    /// organized in one simple screen"; "a cog icon next to the party icon that pops up the stand alone Seamless Coop
-    /// settings screen"), opened by the cog in the upper-right corner (drawn by CornerMenu), on the ship and in missions only.
-    /// Nothing is added to the main menu or the game's Settings ("main menu remains untouched").
-    /// It draws CoopSettingsPage in a centred window over a dimmed game;
-    /// CLOSE or ESC closes it. The chat is the LOG, the icon in the lower left.
-    ///
-    /// PLAYERS, the party (invites, YOUR ADDRESS, kick, who controls which Mech), opens in the same window (owner,
-    /// 2026-12-12: "make PARTY window open in the same style as the CO-OP SETTINGS popup, that way you can more
-    /// easily work with it and rearrange who own what mechs once deployed"), from the players icon in the upper right.
-    /// Both icons stay drawn over the window and toggle it.
+    /// PLAYERS, the party (invites, YOUR ADDRESS, kick, who is waiting), in a centred window over a dimmed game, opened by
+    /// the players icon in the upper-right corner (CornerMenu); a second click, CLOSE or ESC closes it. On the ship, in
+    /// missions and on the main menu with InviteFromMainMenu (a party forms there); never over a loading screen.
     /// </summary>
-    internal sealed class SeamlessCoopScreen : MonoBehaviour
+    internal sealed class PlayersScreen : MonoBehaviour
     {
-        static SeamlessCoopScreen _instance;
+        static PlayersScreen _instance;
         bool _open;
-        bool _players; // which page: PLAYERS, else the settings
         string _openedOn;
         Texture2D _playersIcon;
         GameObject _catcher;
-        Texture2D _cog, _chat;
         GUIStyle _title, _button;
         int _font;
 
@@ -38,20 +28,14 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static bool Allowed(BattleTech.GameInstance game) =>
             game != null && !Unity.LoadingCurtainUp() && (game.Simulation != null || game.Combat != null || CoopCore.Settings.InviteFromMainMenu);
 
-        /// <summary>The settings page; a second click on the cog closes it.</summary>
-        internal static void Open() => Show(players: false);
-
-        /// <summary>The PLAYERS page; a second click on the players icon closes it.</summary>
-        internal static void OpenPlayers() => Show(players: true);
-
-        /// <summary>An icon's click: open its page, or close the window if that page is already showing.</summary>
-        static void Toggle(bool players)
+        /// <summary>The players icon's click: open the window, or close it if it is open.</summary>
+        internal static void Toggle()
         {
-            if (IsOpen && _instance._players == players) Close();
-            else Show(players);
+            if (IsOpen) Close();
+            else Show();
         }
 
-        static void Show(bool players)
+        static void Show()
         {
             try
             {
@@ -59,15 +43,13 @@ namespace Mods.BattletechUCU.Coop.Patches
                 {
                     var go = new GameObject("Mods.BattletechUCU.SeamlessCoop.Screen");
                     DontDestroyOnLoad(go);
-                    _instance = go.AddComponent<SeamlessCoopScreen>();
+                    _instance = go.AddComponent<PlayersScreen>();
                 }
-                PlayersOverlay.CancelDrag();
                 _instance._open = true;
-                _instance._players = players;
                 _instance._openedOn = PlayersOverlay.ScreenKey;
-                Log.Info((players ? "PLAYERS" : "CO-OP SETTINGS") + " opened");
+                Log.Info("PLAYERS opened");
             }
-            catch (Exception e) { Log.Error("could not open CO-OP SETTINGS", e); }
+            catch (Exception e) { Log.Error("could not open PLAYERS", e); }
         }
 
         internal static void Close()
@@ -75,8 +57,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_instance == null || !_instance._open) return;
             _instance._open = false;
             _instance.Catch(false);
-            PlayersOverlay.CancelDrag();
-            Log.Info((_instance._players ? "PLAYERS" : "CO-OP SETTINGS") + " closed");
+            Log.Info("PLAYERS closed");
         }
 
         void OnGUI()
@@ -108,21 +89,13 @@ namespace Mods.BattletechUCU.Coop.Patches
                 // The head: the title and CLOSE share one margin from the window's edges (owner, 2026-12-12: "fix the offset
                 // of the close button").
                 float pad = font * 0.8f, bw = font * 7f, bh = font * 1.9f, headH = bh + 2 * pad;
-                GUI.Label(new Rect(panel.x + pad, panel.y + pad, panel.width - 3 * pad - bw, bh), _players ? "PLAYERS" : "CO-OP SETTINGS", _title);
+                GUI.Label(new Rect(panel.x + pad, panel.y + pad, panel.width - 3 * pad - bw, bh), "PLAYERS", _title);
                 bool close = CoopLook.Btn(new Rect(panel.xMax - pad - bw, panel.y + pad, bw, bh), "CLOSE", true, false, _button);
                 var body = new Rect(panel.x + pad, panel.y + headH, panel.width - 2 * pad, panel.height - headH - pad);
-                if (_players) PlayersOverlay.Draw(body, Mathf.RoundToInt(font * BattleLog.PanelOptions.TextScale));
-                else CoopSettingsPage.Draw(body, font, e);
-                // Both icons stay in their corners over the window and toggle it (owner, 2026-12-12: "dont make players and
-                // settings icons dissappear they are toggleable").
-                if (_cog == null) _cog = BattleLog.LogPanel.HexIcon(CoopRules.SettingsIcon);
-                if (_playersIcon == null) _playersIcon = BattleLog.LogPanel.HexIcon(CoopRules.PlayersIcon);
-                bool cog = CornerIcons.Draw(CornerIcons.Cog(_cog), _cog);
-                bool party = CornerIcons.Draw(CornerIcons.Players(_playersIcon, _cog), _playersIcon);
-                if (_chat == null) _chat = BattleLog.LogPanel.HexIcon(CoopRules.ChatIcon);
-                bool chat = CornerIcons.Draw(CornerIcons.Chat(_chat, _playersIcon, _cog), _chat);
-                if (chat) { CornerIcons.ToggleLog(); Close(); return; } // the log shows under no window: close it to show the change
-                if (cog || party) { Toggle(players: party); return; }
+                PlayersOverlay.Draw(body, font);
+                // The players icon stays in its corner over the window and toggles it.
+                if (_playersIcon == null) _playersIcon = CornerIcons.HexIcon(CoopRules.PlayersIcon);
+                if (CornerIcons.Draw(CornerIcons.Players(_playersIcon), _playersIcon)) { Close(); return; }
                 if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); close = true; }
                 // Nothing under the window takes the mouse while it is open.
                 if (e.isMouse || e.type == EventType.ScrollWheel) e.Use();
@@ -132,7 +105,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 _open = false;
                 Catch(false);
-                Log.Error("CO-OP SETTINGS failed and closed", ex);
+                Log.Error("PLAYERS failed and closed", ex);
             }
         }
 
@@ -151,7 +124,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                     DontDestroyOnLoad(_catcher);
                     Canvas canvas = _catcher.AddComponent<Canvas>();
                     canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvas.sortingOrder = 31998; // under the game's popups (the MANUAL opens over this window's place)
+                    canvas.sortingOrder = 31998; // under the game's popups
                     _catcher.AddComponent<GraphicRaycaster>();
                     var area = new GameObject("Area");
                     area.transform.SetParent(_catcher.transform, false);
@@ -163,7 +136,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 }
                 if (_catcher != null && _catcher.activeSelf != on) _catcher.SetActive(on);
             }
-            catch (Exception e) { Log.Error("CO-OP SETTINGS: could not keep clicks off the game", e); }
+            catch (Exception e) { Log.Error("PLAYERS: could not keep clicks off the game", e); }
         }
     }
 }

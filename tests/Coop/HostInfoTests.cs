@@ -28,12 +28,4 @@ public class HostInfoTests
         Assert.That(host, Does.StartWith(CoopRules.SyncPrefix), "an older guest drops what it doesn't know");
     }
 
-    [Test]
-    public void ConnectedGuestsAreReadySoDeployNeverWaits()
-    {
-        // MOD7-T12, owner 2026-12-12: "UNREADY waiting for player 2".
-        var ready = new System.Collections.Generic.HashSet<string> { "a" };
-        Assert.That(CoopRules.ReadyToAdd(ready, new[] { "a", "b", "", null, "b" }, true), Is.EqualTo(new[] { "b" }));
-        Assert.That(CoopRules.ReadyToAdd(ready, new[] { "b" }, false), Is.Empty, "off: UCU's own ready check");
-    }
 }

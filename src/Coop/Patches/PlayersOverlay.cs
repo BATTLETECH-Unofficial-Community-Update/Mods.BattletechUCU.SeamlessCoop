@@ -11,30 +11,21 @@ using Mods.BattletechUCU.Shared;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// PLAYERS, the party page, drawn in the centred window (SeamlessCoopScreen, opened from CornerMenu's players icon; owner, 2026-12-12: "it controls all multiplayer setup; whoever fields the
-    /// Mechs doesn't matter, what is configured in PLAYERS determines which player controls which Mech"). It lists
-    /// the players here (P1-P4 in their colours, names, Steam ids) and under each the lance slots M1-M4 they control (the
-    /// lance plan, LanceSplit), named by the Mech in the slot where the game knows it: on the lance screen the Mech placed
-    /// there, in battle the Mech fielded in it. The host drags a slot onto another player to give it to them
-    /// (CoopMenu.SetPlanned: the guests are told, the lance screen follows at once, in battle the Mech changes hands
-    /// between Mech turns); while dragging, a line in the target player's colour marks where the slot lands. Under the list
-    /// the host has STEAM INVITE (Steam's invite list) and YOUR ADDRESS (copies the Steam id for a friend's Direct Address);
-    /// a waiting guest has STOP WAITING; each friend's row has KICK. Waiting and rejoining friends are listed as notes
-    /// (WaitingRoom). The rows are rebuilt twice a second (Refresh); the font is monospace (CoopLook.Mono). Any error
-    /// switches it off for the session (logged).
-    /// To add a button to the bottom row: add a bool for when it shows next to canInvite/canShare in DrawTab, count it in
-    /// `n`, and draw it in the inviteRow block like STEAM INVITE.
+    /// PLAYERS, the party page, drawn in the centred window (PlayersScreen, opened from CornerMenu's players icon). It lists
+    /// the players here (P1-P4 in their colours, names, Steam ids) and, as notes, friends waiting in the main-menu lobby and
+    /// who is rejoining (WaitingRoom). Under the list the host has STEAM INVITE (Steam's invite list) and YOUR ADDRESS
+    /// (copies the Steam id for a friend's Direct Address); a waiting guest has STOP WAITING; each friend's row has KICK.
+    /// Who controls which lance slot is UCU's own OWNER popup on the lance screen, and what a friend may do on the ship is
+    /// UCU's MULTIPLAYER panel (PartyGrants carries those grants from save to save). The rows are rebuilt twice a second
+    /// (Refresh); the font is monospace (CoopLook.Mono). Any error switches it off for the session (logged).
     /// </summary>
     internal sealed class PlayersOverlay : MonoBehaviour
     {
         static PlayersOverlay _instance;
         internal static bool Exists => _instance != null;
-
-        /// <summary>A slot is being dragged in PLAYERS (the panel keeps the tab open until it is dropped).</summary>
-        internal static bool Dragging => _instance != null && _instance._dragging != null;
         static bool _failed;
 
-        /// <summary>The screen kind PLAYERS is on ("Menu", "Ship", "Lance", "Battle"): each keeps its own place.</summary>
+        /// <summary>The screen kind PLAYERS is on ("Menu", "Ship", "Battle"): the window closes when it changes.</summary>
         internal static string ScreenKey { get; private set; } = "";
 
         /// <summary>Every frame from Invite.Tick: create it once.</summary>
@@ -46,32 +37,23 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var go = new GameObject("BattletechUCU.Coop.PlayersOverlay");
                 DontDestroyOnLoad(go);
                 _instance = go.AddComponent<PlayersOverlay>();
-                Log.Info("PLAYERS ready (in battle the host drags a lance slot onto a player)");
+                Log.Info("PLAYERS ready");
             }
             catch (Exception e)
             {
                 _failed = true;
-                Log.Error("could not create the contacts list", e);
+                Log.Error("could not create PLAYERS", e);
             }
-        }
-
-        /// <summary>One lance slot under a player: its label and the actor fielded in it (battle only).</summary>
-        sealed class SlotLine
-        {
-            internal int Slot;
-            internal string Label;
-            internal AbstractActor Actor;
         }
 
         sealed class PlayerBlock
         {
             internal int Seat, Colour;
             internal string Id, Header;
-            internal readonly List<SlotLine> Slots = new List<SlotLine>();
         }
 
         List<PlayerBlock> _blocks = new List<PlayerBlock>();
-        /// <summary>Lines under the players: friends waiting for a save (the waiting room), who is rejoining, the hint.</summary>
+        /// <summary>Lines under the players: friends waiting for a save (the waiting room), who is rejoining.</summary>
         List<string> _notes = new List<string>();
         float _refreshAt;
 
@@ -80,16 +62,14 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (_failed || Time.unscaledTime < _refreshAt) return;
             _refreshAt = Time.unscaledTime + 0.5f;
             try { Refresh(); }
-            catch (Exception e) { _failed = true; Log.Error("the contacts list failed and is off for this session", e); }
+            catch (Exception e) { _failed = true; Log.Error("PLAYERS failed and is off for this session", e); }
         }
 
         void Refresh()
         {
             GameInstance game = UnityGameInstance.BattleTechGame;
-            bool loading = Unity.LoadingCurtainUp();
-            bool lance = LanceScreenOpen();
-            ScreenKey = CoopRules.OverlayScreenKey(game?.Combat != null, game?.Simulation != null, lance);
-            if (loading) return; // keep the last rows while loading
+            ScreenKey = CoopRules.OverlayScreenKey(game?.Combat != null, game?.Simulation != null);
+            if (Unity.LoadingCurtainUp()) return; // keep the last rows while loading
             bool inSession = CampaignSessionHost.Active != null || CampaignPermissions.IsClient;
             var players = inSession ? CoopMenu.Players() : new List<CoopRules.SessionPlayer>();
 
@@ -103,30 +83,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (!here.ContainsKey(1))
                 here[1] = new CoopRules.SessionPlayer { Id = CoopMenu.LocalId, Name = game?.ProfileManager?.ActiveSession?.Callsign ?? "You", Host = true, Seat = 1 };
 
-            // The slots and what is in them.
-            CombatGameState combat = game?.Combat;
-            var labels = new Dictionary<int, (string mech, string pilot, AbstractActor actor)>();
-            int lanceSize = CoopRules.MinLanceSlots;
-            if (combat != null)
-            {
-                lanceSize = Math.Max(lanceSize, CoopMenu.LanceSize(combat));
-                for (int slot = 0; slot < lanceSize; slot++)
-                {
-                    AbstractActor a = MechOwnership.ActorInSlot(combat, slot);
-                    if (a != null) labels[slot] = (a.IsDead ? a.DisplayName + " - destroyed" : a.Nickname ?? a.DisplayName, a.GetPilot()?.Callsign, a.IsDead ? null : a);
-                }
-            }
-            else if (lance && CampaignSessionHost.Active != null)
-            {
-                var setup = FixedLanceSplitPatch.SetupRef(CampaignSessionHost.Active);
-                foreach (var s in setup?.slots?.Where(x => x != null) ?? Enumerable.Empty<CampaignSetupSlot>())
-                {
-                    lanceSize = Math.Max(lanceSize, s.slot + 1);
-                    if (!string.IsNullOrEmpty(s.mechGuid)) labels[s.slot] = (s.mech, s.pilot, null);
-                }
-            }
-
-            // The waiting room (owner, 2026-12-12): friends waiting in the Steam lobby, a guest's own wait, rejoins.
+            // The waiting room: friends waiting in the Steam lobby, a guest's own wait, rejoins.
             var notes = new List<string>();
             if (GuestWait.Waiting && !CampaignPermissions.IsClient) notes.Add(CoopRules.GuestWaitingLine(GuestWait.WaitingFor));
             foreach (string w in WaitingRoom.Waiting) notes.Add(CoopRules.WaitingFriendLine(w));
@@ -134,10 +91,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             _notes = notes;
 
             string me = CoopMenu.LocalId;
-            var bySeat = CoopRules.ContactSlots(LanceSplit.Plan, Math.Min(lanceSize, 8), here.Keys.ToList());
-            _blocks = bySeat.Select(kv =>
+            _blocks = here.OrderBy(kv => kv.Key).Select(kv =>
             {
-                CoopRules.SessionPlayer p = here[kv.Key];
+                CoopRules.SessionPlayer p = kv.Value;
                 var info = new CoopRules.PartySeat
                 {
                     Seat = kv.Key,
@@ -147,47 +103,16 @@ namespace Mods.BattletechUCU.Coop.Patches
                     Host = kv.Key == 1,
                     You = p.Id == me,
                 };
-                var block = new PlayerBlock { Seat = kv.Key, Id = p.Id, Colour = CoopRules.DefaultColour(info.Colour), Header = CoopRules.PartyHeader(info) };
-                // Owner, 2026-12-12: PLAYERS rearranges who controls which Mech during gameplay; elsewhere it only
-                // lists the players connected (the lance screen has UCU's OWNER buttons).
-                if (combat != null)
-                foreach (int slot in kv.Value)
-                {
-                    labels.TryGetValue(slot, out var l);
-                    block.Slots.Add(new SlotLine { Slot = slot, Label = CoopRules.SlotLine(slot, l.mech, l.pilot), Actor = l.actor });
-                }
-                return block;
+                return new PlayerBlock { Seat = kv.Key, Id = p.Id, Colour = CoopRules.DefaultColour(info.Colour), Header = CoopRules.PartyHeader(info) };
             }).ToList();
-        }
-
-        static BattleTech.UI.LanceConfiguratorPanel _lance;
-        float _lanceCheckAt;
-        bool _lanceOpen;
-
-        /// <summary>The lance screen is up (checked twice a second: a scene search).</summary>
-        bool LanceScreenOpen()
-        {
-            if (Time.unscaledTime < _lanceCheckAt) return _lanceOpen;
-            _lanceCheckAt = Time.unscaledTime + 0.5f;
-            if (_lance == null) _lance = UnityEngine.Object.FindObjectOfType<BattleTech.UI.LanceConfiguratorPanel>();
-            _lanceOpen = _lance != null && _lance.gameObject.activeInHierarchy;
-            return _lanceOpen;
         }
 
         // ------------------------------------------------------------------ drawing PLAYERS
 
         GUIStyle _style, _button;
         float _scroll;
-        SlotLine _dragging;
-        int _dragFrom;
-        Vector2 _dragStart;
-        bool _dragMoved;
 
-        /// <summary>The window closed or changed page: a slot being dragged is let go, so it can't be dropped later by a
-        /// click on a reopened PLAYERS.</summary>
-        internal static void CancelDrag() { if (_instance != null) _instance._dragging = null; }
-
-        /// <summary>Draws PLAYERS into area (called by SeamlessCoopScreen when its PLAYERS page is showing).</summary>
+        /// <summary>Draws PLAYERS into area (called by PlayersScreen).</summary>
         internal static void Draw(Rect area, int font)
         {
             if (_instance == null) return;
@@ -195,7 +120,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e)
             {
                 _failed = true;
-                Log.Error("the PLAYERS tab failed and is off for this session", e);
+                Log.Error("PLAYERS failed and is off for this session", e);
             }
         }
 
@@ -204,26 +129,20 @@ namespace Mods.BattletechUCU.Coop.Patches
             CoopLook.Begin();
             if (_style == null || _style.font != CoopLook.Mono || _style.fontSize != font)
             {
-                // Monospace (owner, 2026-12-12): Steam ids, P1-P4 and M1-M4 line up and read clearly.
+                // Monospace: Steam ids and P1-P4 line up and read clearly.
                 _style = new GUIStyle(CoopLook.Label) { font = CoopLook.Mono, alignment = TextAnchor.MiddleLeft, fontSize = font, padding = new RectOffset(0, 0, 0, 0), wordWrap = false };
                 _button = new GUIStyle(CoopLook.Button) { fontSize = Mathf.RoundToInt(font * 0.85f) };
             }
             Event e = Event.current;
-            CombatGameState combat = UnityGameInstance.BattleTechGame?.Combat;
             bool host = CampaignSessionHost.Active != null || !CampaignPermissions.IsClient;
 
             float rowH = Mathf.Ceil(_style.CalcSize(new GUIContent("M")).y);
-            float badgeW = CoopRules.BadgeSide(CoopLook.MWidth(_style)) + CoopRules.BadgeGap(CoopLook.MWidth(_style));
             const float padX = 10, padY = 6, gap = 4f;
             float buttonH = font * 1.9f;
-            // Fill the list (owner, 2026-12-12): STEAM INVITE (Steam's invite list, the host); a friend's DIRECT ADDRESS is UCU's own (main menu > CAMPAIGN > MULTIPLAYER)
             GameInstance game = UnityGameInstance.BattleTechGame;
             bool guestWaiting = GuestWait.Waiting && !CampaignPermissions.IsClient;
             bool canInvite = host && !guestWaiting && (game?.Simulation != null || CoopCore.Settings.InviteFromMainMenu);
             // YOUR ADDRESS: this game's Steam id, which a friend types into DIRECT ADDRESS (UCU takes a SteamID there).
-            // The same buttons on every screen (owner, 2026-12-12: one screen had STEAM INVITE and the address, another only
-            // STEAM INVITE): a friend's Direct Address joins on the ship and mid-battle alike (UCU lets them in at a turn
-            // boundary). Without Steam the click says so (CopyAddress).
             bool canShare = canInvite;
             bool inviteRow = canInvite || canShare || guestWaiting;
             var list = new Rect(area.x, area.y, area.width, Mathf.Max(0, area.height - (inviteRow ? buttonH + gap + padY : 0)));
@@ -231,44 +150,17 @@ namespace Mods.BattletechUCU.Coop.Patches
 
             if (e.type == EventType.ScrollWheel && list.Contains(e.mousePosition)) { _scroll = Mathf.Max(0, _scroll + e.delta.y * rowH); e.Use(); }
 
-            // Rows, scrolled; each player's block is a drop target, each slot line a drag handle (the host's).
-            var targets = new List<(int seat, Rect r)>();
-            // Where a dragged slot would land in each player's list (absolute y), and that player's colour.
-            var spots = new List<(int seat, int slot, float y)>();
-            var ends = new Dictionary<int, (float y, int colour)>();
             float y = list.y + padY - _scroll, totalTop = y;
             string kick = null;
             GUI.BeginGroup(list);
             foreach (PlayerBlock b in _blocks)
             {
-                float blockTop = y;
                 var line = new Rect(padX, y - list.y, list.width - 2 * padX, rowH);
                 float x = padX + CoopLook.Badge(line, padX, b.Colour, _style);
                 bool kickable = host && b.Seat >= 2 && CampaignSessionHost.Active != null;
                 GUI.Label(new Rect(x, line.y, line.width - x - (kickable ? kickW + 4 : 0), rowH), b.Header, _style);
                 if (kickable && CoopLook.Btn(new Rect(line.xMax - kickW, line.y, kickW, rowH), "KICK", true, true, _button)) kick = b.Id;
-                y += rowH;
-                foreach (SlotLine m in b.Slots)
-                {
-                    var r = new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH);
-                    spots.Add((b.Seat, m.Slot, y));
-                    bool held = ReferenceEquals(_dragging, m) && _dragMoved;
-                    GUI.Label(r, "<color=#" + CoopRules.ColourHex[b.Colour] + ">▸</color> " + (held ? "<color=#9DA6AE>" + m.Label + "</color>" : m.Label), _style);
-                    if (host && e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition))
-                    {
-                        _dragging = m; _dragFrom = b.Seat; _dragStart = e.mousePosition; _dragMoved = false;
-                        e.Use();
-                    }
-                    y += rowH;
-                }
-                ends[b.Seat] = (y, b.Colour);
-                if (b.Slots.Count == 0 && combat != null)
-                {
-                    GUI.Label(new Rect(padX + badgeW, y - list.y, list.width - 2 * padX - badgeW, rowH), "<color=#9DA6AE>" + CoopRules.Spectating + "</color>", _style);
-                    y += rowH;
-                }
-                targets.Add((b.Seat, new Rect(list.x, blockTop, list.width, y - blockTop)));
-                y += gap;
+                y += rowH + gap;
             }
             foreach (string note in _notes)
             {
@@ -282,41 +174,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
             GUI.EndGroup();
             _scroll = Mathf.Clamp(_scroll, 0, Mathf.Max(0, (y - totalTop) - list.height + padY));
-
-            // Dragging: the slot follows the mouse; dropped on another player, it is theirs.
-            if (_dragging != null)
-            {
-                Vector2 mouse = e.mousePosition;
-                if (e.type == EventType.MouseDrag) { if ((mouse - (_dragStart + list.position)).sqrMagnitude > 16) _dragMoved = true; e.Use(); }
-                int over = targets.Where(t => t.r.Contains(mouse)).Select(t => t.seat).DefaultIfEmpty(0).First();
-                bool may = CoopRules.MayDrag(host, _dragFrom, over);
-                if (_dragMoved && e.type == EventType.Repaint)
-                {
-                    foreach (var t in targets.Where(t => t.seat == over && may)) { GameLook.Box(t.r, new Color(1f, 1f, 1f, 0.10f)); GameLook.Outline(t.r, new Color(1f, 1f, 1f, 0.7f), 1); }
-                    // The drop line (owner, 2026-12-12: "a line to show where it would be dropped whether within the same team or
-                    // onto a different players team"): where the slot lands in that player's list, which runs M1-M4 in order. Over
-                    // its own player it marks where it already is (letting go there changes nothing).
-                    if (over != 0 && ends.TryGetValue(over, out var end))
-                    {
-                        float lineY = spots.Where(s => s.seat == over && s.slot > _dragging.Slot).Select(s => s.y).DefaultIfEmpty(end.y).First();
-                        if (over == _dragFrom) lineY = spots.Where(s => s.seat == over && s.slot == _dragging.Slot).Select(s => s.y).DefaultIfEmpty(lineY).First();
-                        float lx = list.x + padX + badgeW * 0.5f;
-                        var bar = new Rect(lx, Mathf.Clamp(lineY - 1.5f, list.y, list.yMax - 3f), list.xMax - padX - lx, 3f);
-                        Color c = GameLook.Hex(CoopRules.ColourHex[end.colour], Color.white);
-                        GameLook.Box(bar, may || over == _dragFrom ? c : new Color(c.r, c.g, c.b, 0.35f));
-                        GameLook.Box(new Rect(bar.x - 3f, bar.center.y - 4f, 3f, 8f), c); // a tick at its start, like an insert mark
-                    }
-                    var ghost = new Rect(mouse.x + 12, mouse.y - rowH * 0.5f, _style.CalcSize(new GUIContent(_dragging.Label)).x + 12, rowH);
-                    GameLook.Box(ghost, new Color(GameLook.Panel.r, GameLook.Panel.g, GameLook.Panel.b, 0.92f));
-                    GUI.Label(new Rect(ghost.x + 6, ghost.y, ghost.width - 6, ghost.height), _dragging.Label, _style);
-                }
-                if (e.rawType == EventType.MouseUp)
-                {
-                    if (_dragMoved && may) Drop(_dragging, over, combat);
-                    _dragging = null;
-                    e.Use();
-                }
-            }
 
             if (inviteRow)
             {
@@ -336,21 +193,10 @@ namespace Mods.BattletechUCU.Coop.Patches
         void CopyAddress()
         {
             string id = WaitingRoom.MySteamId();
-            if (string.IsNullOrEmpty(id)) { CoopHelp.Show("PLAYERS", "Steam isn't running, so there is no Steam id to give. Start the game from Steam."); return; }
+            if (string.IsNullOrEmpty(id)) { Notice.Show("PLAYERS", "Steam isn't running, so there is no Steam id to give. Start the game from Steam."); return; }
             GUIUtility.systemCopyBuffer = id;
             _copiedUntil = Time.unscaledTime + 2f;
-            BattleLog.Feed.Post(CoopRules.AddressCopiedText(id));
             Log.Info("YOUR ADDRESS copied (this game's Steam id)");
-        }
-
-        /// <summary>A slot dropped on a player: they control it from now (the plan, synced); in battle the Mech fielded
-        /// there changes hands now if it can, else between Mech turns (BattleSeats).</summary>
-        void Drop(SlotLine m, int seat, CombatGameState combat)
-        {
-            CoopMenu.SetPlanned(m.Slot, LanceSplit.Seat(seat));
-            if (combat != null && m.Actor != null) MechOwnership.Assign(combat, m.Actor, BattleSeats.IntendedOwner(combat, m.Slot));
-            Log.Info("PLAYERS: " + m.Label + " dropped on P" + seat);
-            _refreshAt = 0; // show it at once
         }
     }
 }

@@ -58,20 +58,6 @@ public class UcuRuntimeTests
     static object GuestAdopts(object hostMap) =>
         Call(T(Map), "FromRejoinPayload", (string)Call(hostMap, "ToRejoinPayload"), Guest);
 
-    [Test]
-    public void TheLanceSplitBecomesTheGuestsMechsOnTheGuestsGame()
-    {
-        // The mod's split (host 1-2, guest 3-4), put in UCU's map, sent the way UCU sends it, read by the guest's UCU.
-        var owners = new List<string>();
-        CoopRules.ApplySplit(owners, 4, Guest); // "", "", guest, guest: UCU's ResolveSlotOwners turns "" into the host
-        string[] launched = owners.Select(o => string.IsNullOrEmpty(o) ? Host : o).ToArray();
-        object guestMap = GuestAdopts(NewMap(Host, launched));
-        Assert.That(guestMap, Is.Not.Null);
-        Assert.That(Get<List<string>>(guestMap, "SlotOwners"), Is.EqualTo(new[] { Host, Host, Guest, Guest }));
-        var byUnit = Get<Dictionary<string, string>>(guestMap, "OwnersByUnitGuid");
-        Assert.That(byUnit["mech-2"], Is.EqualTo(Guest));
-        Assert.That(byUnit["mech-0"], Is.EqualTo(Host));
-    }
 
     [Test]
     public void HandingAMechOverReachesTheGuestsGame()

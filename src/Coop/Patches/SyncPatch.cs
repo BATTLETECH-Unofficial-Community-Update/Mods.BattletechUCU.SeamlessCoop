@@ -39,31 +39,13 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 Seats.Current(host);
-                // Deal the slots for the players here now, before the plan goes out: a deal from the next tick could
-                // arrive before this welcome's plan and be overwritten by it (played 2026-12-12: P2 kept "P1 Mechs 1-4").
-                Seats.TickCountPlan();
                 if (host != null) Seats.Broadcast(host, force: true);
                 To(session, CoopRules.EncodeHello(Version, CoopMenu.LocalId));
                 To(session, CoopRules.EncodeHost(CoopMenu.NameOf(CoopMenu.LocalId), SteamIds.Of(CoopMenu.LocalId)));
                 To(session, CoopRules.EncodeModSet(ModSet.Mine));
                 To(session, CoopRules.EncodeColours(CoopMenu.ChosenColours));
-                To(session, CoopRules.EncodePlan(LanceSplit.Plan));
-                if (KillOnHit.On) KillOnHit.SendState(session);
             }
             catch (Exception e) { Log.Error("could not send the co-op hello", e); }
-        }
-
-        /// <summary>Host: the lance plan (who controls M1-M4) changed; tell every guest so their PLAYERS agrees.</summary>
-        internal static void SendPlan()
-        {
-            try
-            {
-                CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null) return;
-                string payload = CoopRules.EncodePlan(LanceSplit.Plan);
-                foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) To(s, payload);
-            }
-            catch (Exception e) { Log.Error("could not send the lance plan", e); }
         }
 
         /// <summary>Host: colours changed; tell every guest.</summary>
@@ -74,7 +56,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 if (host == null) return;
                 string payload = CoopRules.EncodeColours(CoopMenu.ChosenColours);
-                foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) To(s, payload);
+                foreach (NetworkSession s in HostRefs.Clients(host)) To(s, payload);
             }
             catch (Exception e) { Log.Error("could not send colours", e); }
         }
@@ -89,9 +71,9 @@ namespace Mods.BattletechUCU.Coop.Patches
                 CampaignSessionHost host = CampaignSessionHost.Active;
                 bool loaded = game?.Simulation != null || game?.Combat != null;
                 if (loaded || host == null) { _toldMenu = false; return; }
-                if (!CoopRules.ShouldTellHostAtMenu(true, FixedLanceSplitPatch.ClientCount(host), loaded, Unity.LoadingCurtainUp(), _toldMenu)) return;
+                if (!CoopRules.ShouldTellHostAtMenu(true, HostRefs.ClientCount(host), loaded, Unity.LoadingCurtainUp(), _toldMenu)) return;
                 _toldMenu = true;
-                foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) To(s, CoopRules.HostAtMenuMessage);
+                foreach (NetworkSession s in HostRefs.Clients(host)) To(s, CoopRules.HostAtMenuMessage);
                 Log.Info("at the main menu with the team connected: they wait in the session for the next save");
             }
             catch (Exception e) { _toldMenu = true; Log.Error("could not tell the team you're at the main menu", e); }
@@ -101,7 +83,6 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static bool Receive(string payload)
         {
             if (payload == null || !payload.StartsWith(CoopRules.SyncPrefix, StringComparison.Ordinal)) return false;
-            if (KillOnHit.Receive(payload) || RestockAmmo.Receive(payload)) return true;
             Dictionary<string, int> colours = CoopRules.DecodeColours(payload);
             if (colours != null)
             {
@@ -121,14 +102,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Seats.Book.Replace(seats);
                 CoopMenu.PlayersChanged();
                 Log.Info("players from the host: " + string.Join(", ", seats.OrderBy(kv => kv.Value).Select(kv => "Player " + kv.Value + " = " + kv.Key).ToArray()));
-                return true;
-            }
-            SlotOwner[] plan = CoopRules.DecodePlan(payload);
-            if (plan != null)
-            {
-                LanceSplit.SetPlan(plan);
-                CoopMenu.PlayersChanged();
-                Log.Info("lance plan from the host: " + CoopRules.PlanText());
                 return true;
             }
             List<CoopRules.ModEntry> hostMods = CoopRules.DecodeModSet(payload);

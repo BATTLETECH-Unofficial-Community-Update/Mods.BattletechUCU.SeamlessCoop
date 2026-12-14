@@ -9,34 +9,37 @@ using Row = Mods.BattletechUCU.Coop.CoopRules.RosterRow;
 /// <summary>When the mod starts hosting by itself, and when it lets a friend in.</summary>
 public class HostingRulesTests
 {
-    // enabled, alreadyTried, uiReady, inBattle, isGuest, hosting, shipMoving
-    [Test] public void OnTheShipWithACampaignLoadedItHosts() => Assert.That(CoopRules.ShouldAutoHost(true, false, true, false, false, false, false));
-    [Test] public void OffInModJsonItDoesnt() => Assert.That(CoopRules.ShouldAutoHost(false, false, true, false, false, false, false), Is.False);
-    [Test] public void OncePerLoadedCampaign() => Assert.That(CoopRules.ShouldAutoHost(true, true, true, false, false, false, false), Is.False);
-    [Test] public void NotBeforeTheShipIsOnScreen() => Assert.That(CoopRules.ShouldAutoHost(true, false, false, false, false, false, false), Is.False);
-    [Test] public void NotInBattle() => Assert.That(CoopRules.ShouldAutoHost(true, false, true, true, false, false, false), Is.False);
-    [Test] public void NeverAsAGuest() => Assert.That(CoopRules.ShouldAutoHost(true, false, true, false, true, false, false), Is.False);
-    [Test] public void NotTwice() => Assert.That(CoopRules.ShouldAutoHost(true, false, true, false, false, true, false), Is.False);
-    [Test] public void NotWhileTheShipMoves() => Assert.That(CoopRules.ShouldAutoHost(true, false, true, false, false, false, true), Is.False);
+    // enabled, party, alreadyTried, uiReady, inBattle, isGuest, hosting, shipMoving
+    [Test] public void OnTheShipWithACampaignLoadedItHosts() => Assert.That(CoopRules.ShouldAutoHost(true, true, false, true, false, false, false, false));
+    [Test] public void OffInModJsonItDoesnt() => Assert.That(CoopRules.ShouldAutoHost(false, true, false, true, false, false, false, false), Is.False);
+    [Test] public void OncePerLoadedCampaign() => Assert.That(CoopRules.ShouldAutoHost(true, true, true, true, false, false, false, false), Is.False);
+    [Test] public void NotBeforeTheShipIsOnScreen() => Assert.That(CoopRules.ShouldAutoHost(true, true, false, false, false, false, false, false), Is.False);
+    [Test] public void NotInBattle() => Assert.That(CoopRules.ShouldAutoHost(true, true, false, true, true, false, false, false), Is.False);
+    [Test] public void NeverAsAGuest() => Assert.That(CoopRules.ShouldAutoHost(true, true, false, true, false, true, false, false), Is.False);
+    [Test] public void NotTwice() => Assert.That(CoopRules.ShouldAutoHost(true, true, false, true, false, false, true, false), Is.False);
+    [Test] public void NeverWithoutAParty() => Assert.That(CoopRules.ShouldAutoHost(true, false, false, true, false, false, false, false), Is.False);
+    [Test] public void NotWhileTheShipMoves() => Assert.That(CoopRules.ShouldAutoHost(true, true, false, true, false, false, false, true), Is.False);
 
-    // Drop in, drop out (owner, 2026-12-11). enabled, modeOn, isGuest, hosting
-    [Test] public void AContractStartingUnhostedIsHostedFirst() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, false, false));
-    [Test] public void AContractStartingWhileHostingIsLeftAlone() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, false, true), Is.False);
-    [Test] public void AGuestNeverHostsAContract() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, true, false), Is.False);
-    [Test] public void NotWhenThisModesCoopModIsMissing() => Assert.That(CoopRules.ShouldHostBeforeContract(true, false, false, false), Is.False);
-    [Test] public void NotWithAutoHostOff() => Assert.That(CoopRules.ShouldHostBeforeContract(false, true, false, false), Is.False);
+    // Drop in, drop out (owner, 2026-12-11). enabled, party, modeOn, isGuest, hosting
+    [Test] public void AContractStartingUnhostedIsHostedFirst() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, true, false, false));
+    [Test] public void AContractStartingWhileHostingIsLeftAlone() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, true, false, true), Is.False);
+    [Test] public void AGuestNeverHostsAContract() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, true, true, false), Is.False);
+    [Test] public void NotWhenThisModesCoopModIsMissing() => Assert.That(CoopRules.ShouldHostBeforeContract(true, true, false, false, false), Is.False);
+    [Test] public void NoContractIsHostedWithoutAParty() => Assert.That(CoopRules.ShouldHostBeforeContract(true, false, true, false, false), Is.False);
+    [Test] public void NotWithAutoHostOff() => Assert.That(CoopRules.ShouldHostBeforeContract(false, true, true, false, false), Is.False);
 
-    [Test] public void AFriendIsLetIn() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false));
-    [Test] public void ABannedPlayerIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: true), Is.False);
-    [Test] public void OffTheHostApprovesInMultiplayer() => Assert.That(CoopRules.ShouldAutoAccept(false, "F", banned: false), Is.False);
-    [Test] public void ARequestWithoutAnIdIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "", banned: false), Is.False);
+    [Test] public void AFriendTheHostAdmittedBeforeIsLetIn() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false, known: true));
+    [Test] public void SomeoneNewGoesThroughUcusApproval() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false, known: false), Is.False);
+    [Test] public void ABannedPlayerIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: true, known: true), Is.False);
+    [Test] public void OffTheHostApprovesInMultiplayer() => Assert.That(CoopRules.ShouldAutoAccept(false, "F", banned: false, known: true), Is.False);
+    [Test] public void ARequestWithoutAnIdIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "", banned: false, known: true), Is.False);
 
 
     [Test]
     public void TheHostIsToldWhoConnected()
     {
-        Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: false), Does.StartWith("GunGreenEyes has connected.").And.Contain("3-4"));
-        Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: true), Does.Contain("between Mech turns"));
+        Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: false), Does.StartWith("GunGreenEyes has connected.").And.Contain("OWNER").And.Contain("MULTIPLAYER"));
+        Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: true), Does.Contain("watch this battle"));
         Assert.That(CoopRules.ConnectedText(null, false), Does.StartWith("A player has connected."));
     }
 

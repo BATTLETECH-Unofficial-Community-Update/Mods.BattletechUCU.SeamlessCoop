@@ -28,7 +28,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Host: seat whoever is connected now (or the pretend players when alone); tells the guests when it changed.</summary>
         internal static string[] Current(CampaignSessionHost host)
         {
-            List<string> ids = host == null ? new List<string>() : FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).ToList();
+            List<string> ids = host == null ? new List<string>() : HostRefs.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).ToList();
             string[] seats = CoopRules.SplitSeats(Book, ids, false, null);
             if (host != null && ids.Count > 0) Broadcast(host);
             return seats;
@@ -42,48 +42,21 @@ namespace Mods.BattletechUCU.Coop.Patches
                 string payload = CoopRules.EncodeSeats(Book.All());
                 if (!force && payload == _lastSent) return;
                 _lastSent = payload;
-                foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host)) CoopSync.Send(s, payload);
+                foreach (NetworkSession s in HostRefs.Clients(host)) CoopSync.Send(s, payload);
                 CoopMenu.PlayersChanged();
                 Log.Info("players: " + Describe());
             }
             catch (Exception e) { Log.Error("could not send the seats", e); }
         }
 
-        static string _countKey;
 
-        /// <summary>
-        /// Host, once a second (Invite.Tick): when the party's seats change (a new player takes a seat, or the host moves one),
-        /// the lance plan (who controls slots M1-M4) is dealt by how many seats there are (CoopRules.CountPlan). Seats are
-        /// kept through drops, so a drop or rejoin keeps the host's own arrangement. Setting SplitByPlayers.
-        /// </summary>
-        internal static void TickCountPlan()
-        {
-            try
-            {
-                CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null || !CoopCore.Settings.SplitByPlayers) { _countKey = null; return; }
-                var here = new List<int> { 1 };
-                // The seats the party has, kept through drops (played 2026-12-12: P2 dropped mid-battle, the lance was dealt
-                // to P1, and on rejoin dealt again, losing the host's own arrangement). A drop or a rejoin deals nothing;
-                // a new player taking a seat (or a seat move) deals again. An away player's Mechs wait for them.
-                foreach (int n in Book.All().Values) if (n >= 2) here.Add(n);
-                string key = string.Join(",", here.Distinct().OrderBy(n => n).Select(n => n.ToString()).ToArray());
-                if (key == _countKey) return;
-                bool first = _countKey == null;
-                _countKey = key;
-                if (first && here.Count == 1) return; // hosting alone at the start: every Mech is P1's
-                // Owner, 2026-12-12: the PLAYERS slot plan decides who controls which Mech; it is dealt by count.
-                CoopMenu.SetPlan(CoopRules.CountPlan(here), "seats: P" + key.Replace(",", ", P"));
-            }
-            catch (Exception e) { Log.Error("could not deal the lance by the players here", e); }
-        }
 
         /// <summary>Host: the player ids connected now (the host not included).</summary>
         internal static List<string> ConnectedIds()
         {
             CampaignSessionHost host = CampaignSessionHost.Active;
             return host == null ? new List<string>()
-                : FixedLanceSplitPatch.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).Distinct().ToList();
+                : HostRefs.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).Distinct().ToList();
         }
 
         static readonly System.Reflection.MethodInfo HandOffInProgressMethod =
@@ -100,7 +73,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             CampaignSessionHost host = CampaignSessionHost.Active;
             if (host == null) return new List<string>();
             var ids = new List<string>();
-            foreach (var c in FixedLanceSplitPatch.Clients(host))
+            foreach (var c in HostRefs.Clients(host))
             {
                 string id = c?.PlayerID;
                 if (string.IsNullOrEmpty(id) || id == CoopMenu.LocalId || ids.Contains(id)) continue;

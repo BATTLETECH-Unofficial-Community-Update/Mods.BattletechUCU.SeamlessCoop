@@ -49,17 +49,9 @@ namespace Mods.BattletechUCU.Coop.Patches
             ("join from game", JoinFromGame.Tick),
             ("players overlay", g => PlayersOverlay.Ensure()),
             ("host menu sync", CoopSync.TickHostMenu),
-            ("seat plan", g => Seats.TickCountPlan()),
-            ("battle seats", BattleSeats.Tick),
-            ("kill on hit", g => KillOnHit.Tick(g.Combat)),
-            ("restock ammo", g => RestockAmmo.Tick(g.Combat)),
             ("connected notices", g => { while (Connected.TryDequeue(out string name)) Announce(g, CoopRules.ConnectedText(name, g.Combat != null)); }),
             ("leavers", WatchLeavers),
-            ("co-op notices", g => { while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice); }),
-            ("partner changes", PartnerChanges.Tick),
-            ("manual", g => CoopManual.TickMainMenu()),
-            ("chat", g => BattleLog.Chat.Tick()),
-            ("log window", g => BattleLog.LogWindow.Ensure()),
+            ("co-op notices", g => { while (CoopSync.Notices.TryDequeue(out string notice)) Notice.Show("CO-OP", notice); }),
         };
 
         static readonly bool[] Stopped = new bool[Steps.Length];
@@ -91,7 +83,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             CampaignSessionHost host = CampaignSessionHost.Active;
             var now = new HashSet<string>();
             if (host != null)
-                foreach (NetworkSession s in FixedLanceSplitPatch.Clients(host))
+                foreach (NetworkSession s in HostRefs.Clients(host))
                     if (!string.IsNullOrEmpty(s?.PlayerID) && s.PlayerID != CoopMenu.LocalId) { now.Add(s.PlayerID); if (!_names.ContainsKey(s.PlayerID)) _names[s.PlayerID] = CoopMenu.NameOf(s.PlayerID); }
             List<string> left = CoopRules.Left(_here, now);
             _here = now;
@@ -132,7 +124,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (combat != null)
                 combat.MessageCenter.PublishMessage(new ChatMessage(string.Empty, text, localOrigin: false) { LocalOnly = true, SystemMessage = true });
             else
-                CoopHelp.Show("CO-OP", text);
+                Notice.Show("CO-OP", text);
         }
     }
 
@@ -380,7 +372,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e)
             {
                 Log.Error("could not go to the main menu to join the invite", e);
-                CoopHelp.Show("CO-OP", CoopRules.InviteIgnoredText(CampaignPermissions.IsClient));
+                Notice.Show("CO-OP", CoopRules.InviteIgnoredText(CampaignPermissions.IsClient));
             }
         }
     }

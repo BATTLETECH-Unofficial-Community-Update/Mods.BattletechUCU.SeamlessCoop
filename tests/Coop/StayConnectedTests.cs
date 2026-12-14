@@ -25,13 +25,6 @@ public class StayConnectedTests
     public void DroppedGuestRejoins(string title, ulong host, bool enabled, bool leaving, bool expected) =>
         Assert.That(CoopRules.ShouldAutoRejoin(title, host, enabled, leaving), Is.EqualTo(expected));
 
-    [TestCase(true, true, true, false, true)]   // guest, joining, dropped or hosting in co-op: a campaign is loaded
-    [TestCase(true, true, false, false, false)] // multiplayer skirmish: no campaign, no save (as in UCU)
-    [TestCase(true, false, true, false, false)] // single player: UCU refused for the game's own reasons
-    [TestCase(true, true, true, true, false)]   // already saving
-    [TestCase(false, true, true, false, false)] // GuestCanSave off
-    public void SavingWorksInCoop(bool enabled, bool multiplayer, bool campaign, bool saving, bool expected) =>
-        Assert.That(CoopRules.MaySaveLocally(enabled, multiplayer, campaign, saving), Is.EqualTo(expected));
 
     [Test]
     public void RejoiningSaysForHowLongAndHowToStop()

@@ -37,8 +37,6 @@ namespace Mods.BattletechUCU.Coop
         public static void Start(string modName, string modDirectory, string settingsJson)
         {
             Log.Open(Path.Combine(modDirectory, modName + ".log"));
-            Patches.SecondPlayer.Init(modDirectory);
-            ShopAmmo.Install();
             ModSettings read = new ModSettings();
             try
             {
@@ -67,16 +65,13 @@ namespace Mods.BattletechUCU.Coop
             ModDirectory = modDirectory;
             Settings = read;
 
-            LanceSplit.UseDefaults(Settings.NewPlayersSpectate);
             Log.Info(modName + " loaded v" + ModVersion + " | Campaign=" + campaign + " Career=" + career + " (Skirmish: UCU's own)"
-                     + " | NewPlayersSpectate=" + Settings.NewPlayersSpectate
-                     + " | FixedLanceSplit=" + Settings.FixedLanceSplit
+                     + " | AutoHost=" + Settings.AutoHost
+                     + " InviteFromMainMenu=" + Settings.InviteFromMainMenu
+                     + " AutoAcceptJoins=" + Settings.AutoAcceptJoins
+                     + " AutoRejoin=" + Settings.AutoRejoin
                      + " BattleSavesAreCoop=" + Settings.BattleSavesAreCoop
-                     + " GuestCanSave=" + Settings.GuestCanSave
-                     + " ShowOwnerColors=" + Settings.ShowOwnerColors
-                     + " ShowCoopHelp=" + Settings.ShowCoopHelp
-                     + " GuestFullAccess=" + Settings.GuestFullAccess
-                     + " SplitByPlayers=" + Settings.SplitByPlayers);
+                     + " HostedBattlesAreCoop=" + Settings.HostedBattlesAreCoop);
 
             try
             {
@@ -91,7 +86,6 @@ namespace Mods.BattletechUCU.Coop
                     catch (Exception pe) { failed++; Log.Error("patch " + t.Name + " failed; the game runs without that one change", pe); }
                 }
                 Log.Info("patches applied: " + applied + (failed > 0 ? ", " + failed + " failed (see above)" : ""));
-                Patches.GuestShip.OpenHostOnlyButtons();
             }
             catch (Exception e)
             {
@@ -187,25 +181,14 @@ namespace Mods.BattletechUCU.Coop
     /// <summary>The "Settings" object of mod.json.</summary>
     public sealed class ModSettings
     {
-        /// <summary>Campaign co-op (was the CampaignCoop mod).</summary>
+        /// <summary>Campaign co-op.</summary>
         public bool CampaignCoop = true;
 
-        /// <summary>Career co-op (was the CareerCoop mod).</summary>
+        /// <summary>Career co-op.</summary>
         public bool CareerCoop = true;
 
-
-        /// <summary>E3: in co-op the lance is split by the host's plan (PLAYERS) with no clicks on the lance screen.</summary>
-        public bool FixedLanceSplit = true;
-
-        /// <summary>A player who joins is a spectator (no Mechs) until the host gives them one. False: the classic split, host Mechs 1-2, friend 3-4.</summary>
-        public bool NewPlayersSpectate = true;
-
-        /// <summary>Any battle save (single player, co-op or the guest's) reopens co-op when loaded: you play every Mech
-        /// at once, and whoever joins becomes Player 2 and takes Mechs 3-4 at the next activation.</summary>
+        /// <summary>With a party (Party.Formed), a battle save the host loads reopens co-op, so the party can join it.</summary>
         public bool BattleSavesAreCoop = true;
-
-        /// <summary>The guest may save on the ship into their own save folder (UCU allows only the host to save).</summary>
-        public bool GuestCanSave = true;
 
         /// <summary>The most players in a session, the host included (2-4; UCU's limit is 4).</summary>
         public int MaxPlayers = 4;
@@ -213,31 +196,15 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>When the host loads a different save (another campaign, or Campaign to Career), the guests load it fresh.</summary>
         public bool FollowHostAcrossSaves = true;
 
-        /// <summary>One-on-one crew chats on the host's ship are sent to every guest like story conversations.</summary>
-        public bool MirrorCrewChats = true;
-
-        /// <summary>Ship toasts telling each player what another player changed ("GunGreenEyes refit Blackjack.").</summary>
-        public bool ShowPartnerChanges = true;
-
-        /// <summary>WIN MISSION first takes out every enemy pilot, so every enemy Mech is fully salvageable.</summary>
-        public bool WinTakesAllSalvage = true;
-
-        /// <summary>In battle: colour each lance portrait's border by who controls the Mech (its seat's colour: P1 blue, P2 orange, P3 purple, P4 green unless picked otherwise).</summary>
-        public bool ShowOwnerColors = true;
-
-        /// <summary>A popup explaining co-op (who controls what, colours, where things are) once at the start of each co-op or solo-test battle.</summary>
-        public bool ShowCoopHelp = true;
-
-        /// <summary>Loading a save (on the Argo/Leopard) starts hosting by itself, so a friend can be invited from Steam
-        /// ("Invite to Game") with no MULTIPLAYER panel.</summary>
+        /// <summary>With a party (Party.Formed), loading a save on the ship starts hosting by itself, so the party follows.</summary>
         public bool AutoHost = true;
 
-        /// <summary>Off (owner, 2026-12-12: "main menu remains untouched", "host is in charge of starting the game up on ship or
-        /// mid mission"): the Steam lobby opens when hosting starts. On: it opens at the main menu already and an accepted
-        /// invite waits until the host loads a save.</summary>
-        public bool InviteFromMainMenu = true; // owner, 2026-12-12: "invite from menu is okay now since its just forming that connection"
+        /// <summary>The Steam lobby opens at the main menu, so a friend can be invited (Steam's Invite to Game) before a save
+        /// is loaded; an accepted invite waits until the host loads one.</summary>
+        public bool InviteFromMainMenu = true;
 
-        /// <summary>Friends who join are let in without the host approving them (banned players are still refused).</summary>
+        /// <summary>A join request from a player the host admitted before (UCU "always allow", or a party entry) is let in
+        /// without asking; anyone new goes through UCU's own approval. Banned players are refused.</summary>
         public bool AutoAcceptJoins = true;
 
         /// <summary>Guest: after accepting an invite, how many seconds to keep trying to reach a host who hasn't loaded a save yet.</summary>
@@ -247,49 +214,11 @@ namespace Mods.BattletechUCU.Coop
         /// campaign), rejoin the same host by itself from the main menu, trying for up to WaitForHostSeconds.</summary>
         public bool AutoRejoin = true;
 
-        /// <summary>A contract you launch while hosting with nobody connected starts as a co-op battle, so a friend can
-        /// still join mid-battle and take Mechs 3-4 (UCU would refuse them until the battle ends).</summary>
+        /// <summary>With a party, a contract the host launches while hosting with nobody connected starts as a co-op battle,
+        /// so a friend can still join it mid-battle (as an observer until the next drop).</summary>
         public bool HostedBattlesAreCoop = true;
 
-        /// <summary>Hide UCU's MULTIPLAYER button in the Esc menu in the campaign: friends are invited from PLAYERS. The main
-        /// menu is left as the game has it (owner, 2026-12-12: "main menu remains untouched").</summary>
-        public bool HideMultiplayerButton = true;
-
-        /// <summary>Player 2 watches the ship's conversations but the host makes every choice.</summary>
-        public bool GuestWatchesConversations = true;
-
-        /// <summary>WIN MISSION pays the most the contract can: full C-Bills, full salvage share and full reputation, whatever was negotiated.</summary>
-        public bool WinMissionMaxRewards = true;
-
-        /// <summary>In a co-op session, a small list of the players in the top-right corner: colour, name, their Mechs.
-        /// Click it to open the Cooperative menu.</summary>
+        /// <summary>PLAYERS: the players icon in the upper-right corner.</summary>
         public bool ShowPlayersOverlay = true;
-
-        /// <summary>Skip the boot logos and the opening video (UCU's skip-intro, on without the launch option). The
-        /// default; the checkbox under CO-OP SETTINGS changes it and is remembered (SkipIntros.cs).</summary>
-        public bool SkipIntros = true;
-
-        /// <summary>The MANUAL popups don't open at the main menu (owner, 2026-12-12, MOD7-T62: "add a SKIP MANUAL option under
-        /// the SKIP INTROS and have it set to true for now"); OPEN MANUAL in CO-OP SETTINGS still shows them.</summary>
-        public bool SkipManual = true;
-
-        /// <summary>Player 2 may use every ship screen (Mech Bay, Store, Barracks, Engineering, Star Map, contracts, events):
-        /// when they connect, the host grants them everything UCU can grant a guest. Off = UCU's MULTIPLAYER checkboxes.</summary>
-        public bool GuestFullAccess = true;
-
-        /// <summary>The battle log (owner, 2026-12-12: the BattleLog mod merged into SeamlessCoop): every shot, hit chance,
-        /// location, damage and move, one line each, in a floating panel (src/Coop/BattleLog).</summary>
-        public bool ShowBattleLog = true;
-
-        /// <summary>Off (owner, 2026-12-12): UCU's own ready check: each friend with a lance slot toggles READY / NOT READY
-        /// in their MISSION SETUP box and the host's button becomes DEPLOY once all are ready. On: friends count as ready.</summary>
-        public bool GuestsAlwaysReady = false;
-
-        /// <summary>When the players here change, the lance is dealt by how many there are: two players 1-2 / 3-4, four one
-        /// each (MOD7-T13, owner 2026-12-12). Off: the plan stays as the host left it (new players spectate: NewPlayersSpectate).</summary>
-        public bool SplitByPlayers = true;
-
-        /// <summary>How many lines the log keeps for one battle (the oldest go first past it): enough for the whole battle.</summary>
-        public int LogMaxLines = 50000;
     }
 }

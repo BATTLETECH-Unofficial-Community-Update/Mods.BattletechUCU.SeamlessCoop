@@ -7,8 +7,6 @@ using NUnit.Framework;
 [NonParallelizable]
 public class PartyTests
 {
-    [SetUp] public void Spectate() => LanceSplit.UseDefaults(true);
-    [TearDown] public void Classic() => LanceSplit.UseDefaults(false);
 
     // ---- seats: the host arranges them
 
@@ -53,39 +51,14 @@ public class PartyTests
         Assert.That(book.SeatOf("a"), Is.EqualTo(2));
     }
 
-    [Test]
-    public void AMovedPlayerTakesTheSeatsMechs()
-    {
-        var book = new CoopRules.SeatBook();
-        book.Seat(new[] { "a", "b" });
-        LanceSplit.SetPlanned(2, SlotOwner.Player3);
-        LanceSplit.SetPlanned(3, SlotOwner.Player3);
-        book.Move("a", 3, new[] { "a", "b" });
-        string[] seats = book.Seat(new[] { "a", "b" });
-        var owners = new System.Collections.Generic.List<string> { "", "", "", "" };
-        CoopRules.ApplySplit(owners, 4, seats);
-        Assert.That(owners, Is.EqualTo(new[] { "", "", "a", "a" }));
-    }
 
     // ---- seats own Mechs: any number, or none
 
     // ---- in battle: the plan decides, between turns
 
-    [Test]
-    public void InBattleAMechGoesToTheSeatsPlayerWhenTheyAreHere() =>
-        Assert.That(CoopRules.BattleOwnerFor("b", true, "host", "host", false), Is.EqualTo("b"));
 
-    [Test]
-    public void InBattleAnEmptySeatsMechIsTheHosts() =>
-        Assert.That(CoopRules.BattleOwnerFor(null, false, "host", "b", true), Is.EqualTo("host"));
 
-    [Test]
-    public void InBattleAMechOfSomeoneWhoDroppedIsLeftForTheRejoinWait() =>
-        Assert.That(CoopRules.BattleOwnerFor(null, false, "host", "b", false), Is.Null);
 
-    [Test]
-    public void InBattleNothingChangesWhenItAlreadyMatches() =>
-        Assert.That(CoopRules.BattleOwnerFor("b", true, "host", "b", true), Is.Null);
 
     // ---- the next step, for the host and for guests
 

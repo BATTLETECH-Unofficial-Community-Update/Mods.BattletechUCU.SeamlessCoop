@@ -12,8 +12,6 @@ namespace Mods.BattletechUCU.Coop
     /// </summary>
     public static class CoopRules
     {
-        /// <summary>What a player with no Mechs is: they see everything and command nothing.</summary>
-        public const string Spectating = "spectating";
 
         /// <summary>PLAYERS when nobody else is here.</summary>
         public const string NobodyHereYet = "Nobody else is here. STEAM INVITE asks a friend in.";
@@ -44,8 +42,6 @@ namespace Mods.BattletechUCU.Coop
         public static string RejoiningLine(string name) => name + " · joining: comes in when a Mech's turn ends"; // MOD7-T57: say what it waits on
 
         public static string RejoiningText(string name) => name + " is rejoining: finish this Mech's turn and they come in.";
-
-        public static string AddressCopiedText(string steamId) => "Your address (Steam id " + steamId + ") is copied: a friend types it into DIRECT ADDRESS.";
 
         public const int MinLanceSlots = 4;
 
@@ -190,36 +186,6 @@ namespace Mods.BattletechUCU.Coop
             return result;
         }
 
-        /// <summary>Two players: the host and one guest.</summary>
-        public static List<string> ApplySplit(List<string> slotOwners, int setupSlotCount, string guestId) =>
-            string.IsNullOrEmpty(guestId) ? new List<string>() : ApplySplit(slotOwners, setupSlotCount, new[] { "", guestId });
-
-        /// <summary>
-        /// Sets UCU's slot-owner list from the lance plan, for at least four slots: each slot goes to the player in its
-        /// planned seat, or the host ("") when that seat is empty. seats: SplitSeats (index 0 = the host).
-        /// Returns the player ids whose "ready" must be cleared (old and new owner of each changed slot, as UCU's
-        /// SetSlotOwner does); empty when nothing changed.
-        /// </summary>
-        public static List<string> ApplySplit(List<string> slotOwners, int setupSlotCount, string[] seats)
-        {
-            if (slotOwners == null) throw new ArgumentNullException(nameof(slotOwners));
-            var unready = new List<string>();
-            if (seats == null || seats.Skip(1).All(string.IsNullOrEmpty)) return unready;
-            int slotCount = Math.Max(MinLanceSlots, setupSlotCount);
-            Func<SlotOwner, bool> present = s => (int)s >= 1 && (int)s <= seats.Length && !string.IsNullOrEmpty(seats[(int)s - 1]);
-            for (int slot = 0; slot < slotCount; slot++)
-            {
-                SlotOwner owner = LanceSplit.OwnerOf(slot, slotHasMech: true, seatPresent: present);
-                string wanted = owner == SlotOwner.Host ? "" : seats[(int)owner - 1];
-                while (slotOwners.Count <= slot) slotOwners.Add("");
-                if (slotOwners[slot] == wanted) continue;
-                unready.Add(slotOwners[slot]);
-                unready.Add(wanted);
-                slotOwners[slot] = wanted;
-            }
-            return unready;
-        }
-
         /// <summary>
         /// Guest: whether the host's campaign snapshot is for another campaign than the one this game has loaded (the
         /// host loaded a different save, or went from Campaign to Career): then it must be loaded fresh, not applied
@@ -247,39 +213,6 @@ namespace Mods.BattletechUCU.Coop
             return owners;
         }
 
-        /// <summary>The lance slots (0-based) a seat takes under the plan (none: that player spectates).</summary>
-        public static List<int> SlotsOf(SlotOwner seat, int slotCount)
-        {
-            var slots = new List<int>();
-            for (int i = 0; i < Math.Max(MinLanceSlots, slotCount); i++) if (LanceSplit.Planned(i) == seat) slots.Add(i);
-            return slots;
-        }
-
-        /// <summary>What a joining player gets: "Mechs 3-4", or that they spectate until the host gives them one.</summary>
-        public static string GuestGetsText(bool inBattle)
-        {
-            var given = Enumerable.Range(2, LanceSplit.MaxPlayers - 1).Where(p => !LanceSplit.Spectates(LanceSplit.Seat(p), MinLanceSlots)).ToList();
-            if (given.Count == 0) return "they watch until you give them a slot (PLAYERS, the players icon)";
-            return "they take the Mechs planned for them (" + string.Join(", ", given.Select(p => "Player " + p + ": " + SlotsText(LanceSplit.Seat(p))).ToArray()) + ")" +
-                   (inBattle ? " between Mech turns" : "") + (given.Count < LanceSplit.MaxPlayers - 1 ? "; anyone with none spectates" : "");
-        }
-
-        /// <summary>Who has which Mechs under the plan, for the help: "Player 1 has Mechs 1-4; Players 2-4 spectate until given a Mech".</summary>
-        public static string LanceText(int players)
-        {
-            players = Math.Max(1, Math.Min(LanceSplit.MaxPlayers, players));
-            var parts = new List<string>();
-            var watching = new List<int>();
-            for (int p = 1; p <= players; p++)
-            {
-                if (p > 1 && LanceSplit.Spectates(LanceSplit.Seat(p), MinLanceSlots)) { watching.Add(p); continue; }
-                parts.Add("Player " + p + " has Mechs " + SlotsText(LanceSplit.Seat(p)));
-            }
-            if (watching.Count == 1) parts.Add("Player " + watching[0] + " watches until given a slot (PLAYERS, the players icon)");
-            else if (watching.Count > 1) parts.Add("Players " + (watching.Count == players - 1 && watching[0] == 2 ? "2-" + players : string.Join(", ", watching.Select(w => w.ToString()).ToArray())) + " watch until given a slot (PLAYERS, the players icon)");
-            return string.Join("; ", parts.ToArray());
-        }
-
         /// <summary>
         /// Whether a player connecting during a hosted or loaded co-op battle may join it: never the host or a banned player;
         /// someone already in the battle always may (a rejoin); anyone else while there are fewer than three others.
@@ -290,104 +223,6 @@ namespace Mods.BattletechUCU.Coop
             return alreadyInBattle || connectedGuests < LanceSplit.MaxPlayers - 1;
         }
 
-        /// <summary>Solo test: which pretend player (1 or 2) a Mech at this position in your team belongs to; 0 = not yours.</summary>
-        public static int PretendPlayerOf(int teamIndex) =>
-            teamIndex < 0 ? 0 : (int)LanceSplit.OwnerOf(teamIndex, slotHasMech: true, guestConnected: true);
-
-        /// <summary>Solo test: the pretend player (1 or 2) of a Mech, after any hand-overs; 0 = not yours.</summary>
-        public static int PretendPlayerOf(int teamIndex, IDictionary<int, int> handedOver)
-        {
-            if (teamIndex < 0) return 0;
-            return handedOver != null && handedOver.TryGetValue(teamIndex, out int p) ? p : PretendPlayerOf(teamIndex);
-        }
-
-
-        /// <summary>
-        /// The co-op help shown once at the start of a battle. role: 1 = host, 2 = guest, 0 = solo test (ImpersonatePlayer).
-        /// waitingForPlayer2: the host loaded a battle save and nobody has joined yet. Everything is done with the mouse.
-        /// </summary>
-        public static string HelpText(int role, bool waitingForPlayer2)
-        {
-            var lines = new List<string>();
-            return HelpText(role, waitingForPlayer2, 2);
-        }
-
-        /// <summary>As above, for a session of `players` players (2-4; the solo test's pretend players count).</summary>
-        public static string HelpText(int role, bool waitingForPlayer2, int players)
-        {
-            var lines = new List<string>
-            {
-                "Co-op: " + LanceText(players) + ". You are Player " + role + (role == 1 ? " (the host)." : "."),
-                "Portrait borders show who controls each Mech in their colour: blue = P1, orange = P2, purple = P3, green = P4; each Mech's player is named above its portrait. Other players' Mechs are dimmed and can't be selected.",
-                "PLAYERS (the players icon, upper right) shows who controls which slot M1-M4" + (role == 1 ? " (drag a slot onto a player to give it to them); CO-OP SETTINGS has WIN MISSION." : "; the host changes it.") + " The LOG (the chat icon, upper right) reports every shot and move; ENTER chats.",
-            };
-            if (waitingForPlayer2)
-                lines.Add("Your friend can join this battle now: in Steam, right-click them > Invite to Game. Until then you control every Mech; once they're in, " + GuestGetsText(true) + ".");
-            lines.Add("Save as usual. Saves are the game's own; the mod writes nothing into them. Any save, even one made mid-battle, can be loaded in co-op.");
-            return string.Join("\n\n", lines.ToArray());
-        }
-
-        /// <summary>An "off" value of a launch option such as skip-intro=0 (UCU's own words: 0, false, off).</summary>
-        public static bool IsOffWord(string v) => v == "0" || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase) || string.Equals(v, "off", StringComparison.OrdinalIgnoreCase);
-
-        /// <summary>The MANUAL popup's title, on every page (owner, 2026-12-12: "make sure the title is always 'Seamless Coop
-        /// v{bucuVersion}'"): the UCU release this build is for.</summary>
-        public static string ManualTitle(string version) => "Co-op v" + version;
-
-        /// <summary>
-        /// The MANUAL (owner, 2026-12-12: rewritten to match the mod as it is; "teach the player from screen 1 how to use the
-        /// mod"): popups at the main menu each time the game begins, one section a page, in play order; CO-OP SETTINGS >
-        /// OPEN MANUAL shows them again. Each popup's title is ManualTitle; the section name heads its text. Mouse only,
-        /// except ENTER and ESC for chat.
-        /// </summary>
-        public static IList<(string title, string text)> InfoPages(string version)
-        {
-            const string b = "\u2022 ";
-            return new List<(string, string)>
-            {
-                ("WELCOME",
-                 "Campaign and Career for up to four players, on UCU's own multiplayer. The host is P1 and everyone plays in the host's company: its Mechs, MechWarriors and money. Skirmish stays as UCU has it.\n\n"
-                 + "Saves stay the game's own: nothing co-op goes into them.\n\n"
-                 + "This MANUAL opens each time the game begins; BACK and NEXT page through it. CO-OP SETTINGS > OPEN MANUAL shows it again."),
-                ("WHAT IS ON THE SCREEN",
-                 b + "On the main menu, the ship and in missions (nothing else is added to the main menu).\n"
-                 + b + "The upper-right corner hides three icons: point at it to see them. The chat icon turns the LOG on and off; the players icon opens PLAYERS, the party; the cog opens CO-OP SETTINGS. PLAYERS and CO-OP SETTINGS open in the middle of the screen; the icon again, CLOSE or ESC closes it.\n"
-                 + b + "The LOG, once the chat icon turns it on: see-through, lower left to start. Point at it for its handles: the grip top left moves it, the X top right turns it off, an edge or corner sizes it."),
-                ("MAKE A PARTY",
-                 b + "The party can form already at the main menu: the host invites from PLAYERS there, and friends wait. When the host loads a Campaign or Career save, hosting starts by itself and everyone waiting comes in.\n"
-                 + b + "In PLAYERS the host presses STEAM INVITE and picks friends (or in Steam: right-click a friend > Invite to Game), or YOUR ADDRESS and gives a friend the Steam id it copies.\n"
-                 + b + "The friend accepts the invite, or on their main menu picks CAMPAIGN (or CAREER) > MULTIPLAYER > DIRECT ADDRESS and types that id. They are let in by themselves.\n"
-                 + b + "A friend whose host hasn't loaded a save yet keeps trying; STOP WAITING gives up."),
-                ("GETTING TOGETHER",
-                 b + "The host is P1. Friends are P2, P3 and P4 in the order they join, each in their own colour.\n"
-                 + b + "Friends can join on the ship, on the lance screen or in the middle of a battle (they come in between Mech turns).\n"
-                 + b + "A friend who drops out rejoins by themselves and keeps their seat and their Mechs.\n"
-                 + b + "When the host loads another save or goes to the main menu, the party follows.\n"
-                 + b + "The host can KICK a friend in PLAYERS."),
-                ("WHO CONTROLS WHICH MECH",
-                 b + "The lance has slots M1 to M4. Whichever Mech is in a slot is played by that slot's player; who picked or fitted it doesn't matter.\n"
-                 + b + "Dealt by how many are here: alone, all four; two players P1 M1-M2, P2 M3-M4; three P1 M1-M2, P2 M3, P3 M4; four one each. A dropped player keeps theirs.\n"
-                 + b + "The host changes it: in PLAYERS drag a slot onto a player (a line in their colour shows where it lands), or on the lance screen use UCU's OWNER button. In battle the Mech changes hands between Mech turns.\n"
-                 + b + "A player with no slots watches."),
-                ("THE MISSION",
-                 b + "The host picks the contract and fills the lance, as in single player.\n"
-                 + b + "Each friend with a slot presses READY in MISSION SETUP; the host's button becomes DEPLOY once all are ready.\n"
-                 + b + "In battle each player moves and fires their own Mechs; the others' carry their player's name and colour.\n"
-                 + b + "Afterwards every Mech, with its damage, its MechWarrior and the salvage, comes home to the host's company, whoever played it."),
-                ("LOG AND CHAT",
-                 b + "Off until the chat icon (upper right) turns it on; the chat icon or its X turns it off.\n"
-                 + b + "Everything in order, newest at the bottom: shots with hit chance, where they hit and the damage, moves, crits, destroyed parts, injuries, rounds, who joined and who controls what. Older lines fade at the top; point at the log and use the mouse wheel to scroll back.\n"
-                 + b + "ENTER opens a line to the party; ENTER sends, ESC closes. Alone, nobody hears you. While the LOG is on it is the only chat; while it is off the game's own chat works."),
-                ("THE SHIP",
-                 b + "Everyone has every ship screen: Mech Bay and Mech Lab, Store, Barracks, Engineering, the Star Map and contracts.\n"
-                 + b + "UCU keeps two players from editing the same Mech: the second to open it sees it read-only, and parts one player is fitting can't be taken by another.\n"
-                 + b + "Everyone sees the conversations, videos and events; only the host picks the answers."),
-                ("SETTINGS AND CHEATS",
-                 b + "Anyone may save, into their own folder. Who controls which slot lasts until the game closes.\n"
-                 + b + "CO-OP SETTINGS: OPEN MANUAL, TEXT SIZE, SKIP INTROS.\n"
-                 + b + "CHEATS, for the host, one click each: on the ship REPAIR ALL; in battle KILL ON HIT (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), WIN MISSION (the mission is won, paid in full) and RESTOCK ALL AMMO. Every player's game follows."),
-            };
-        }
 
         /// <summary>
         /// The player colours (owner, 2026-12-11): one palette in the style of the first two, bright and the same strength
@@ -410,17 +245,6 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The colour a player starts with: their place in the player list (host first).</summary>
         public static int DefaultColour(int playerIndex) => ((playerIndex % ColourHex.Length) + ColourHex.Length) % ColourHex.Length;
-
-        /// <summary>Clicking a player's colour box: the next colour, skipping colours other players have, if any is free.</summary>
-        public static int NextColour(int current, ICollection<int> takenByOthers)
-        {
-            for (int step = 1; step <= ColourHex.Length; step++)
-            {
-                int c = (current + step) % ColourHex.Length;
-                if (takenByOthers == null || !takenByOthers.Contains(c)) return c;
-            }
-            return (current + 1) % ColourHex.Length;
-        }
 
         /// <summary>A colour as red, green, blue (0-1) for the portrait border.</summary>
         public static float[] Rgb(int colour)
@@ -490,33 +314,6 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>
-        /// Whether this player may drag a lance slot from one player to another in PLAYERS (owner, 2026-12-12: the host
-        /// rearranges who controls which Mech; the PLAYERS slot plan decides). Only the host, onto another seat 1-4.
-        /// </summary>
-        public static bool MayDrag(bool host, int fromSeat, int toSeat) => host && fromSeat != toSeat && toSeat >= 1 && toSeat <= 4;
-
-        /// <summary>
-        /// PLAYERS: the lance slots (0-based) each connected seat controls, by the slot plan. A slot planned for a seat
-        /// nobody is in now is listed under P1, the host, who commands it meanwhile. Every seat here gets a list, empty or not.
-        /// </summary>
-        public static Dictionary<int, List<int>> ContactSlots(IList<SlotOwner> plan, int lanceSize, ICollection<int> seatsHere)
-        {
-            var here = new HashSet<int>(seatsHere ?? new int[0]) { 1 };
-            var bySeat = here.OrderBy(n => n).ToDictionary(n => n, n => new List<int>());
-            for (int slot = 0; slot < Math.Max(0, lanceSize); slot++)
-            {
-                int seat = plan != null && slot < plan.Count ? (int)plan[slot] : 1;
-                if (!here.Contains(seat)) seat = 1;
-                bySeat[seat].Add(slot);
-            }
-            return bySeat;
-        }
-
-        /// <summary>A slot line in PLAYERS: "M1  Blackjack (Dekker)", or just "M1" when the slot is empty or not known yet.</summary>
-        public static string SlotLine(int slot, string mech, string pilot) =>
-            "M" + (slot + 1) + (string.IsNullOrEmpty(mech) ? "" : "  " + mech + (string.IsNullOrEmpty(pilot) ? "" : " (" + pilot + ")"));
-
-        /// <summary>
         /// A player's colour badge (owner, 2026-12-10): a perfect square as wide as the letter M in the text beside it, in
         /// whole pixels, with a 1 px white border, then a gap of half an M before the text. It takes its own space, so it
         /// never overlaps the text or anything else. <paramref name="mWidth"/> is the M's width in pixels.
@@ -570,38 +367,15 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>
-        /// AutoHost: whether to open the co-op session now. Only on the ship with a loaded campaign, not as a guest,
-        /// not if a session is already open, not while the ship is moving (UCU refuses then), and once per loaded campaign.
+        /// AutoHost: whether to open the co-op session now. Only with a party (Party.Formed: a player who never forms
+        /// one never hosts), on the ship with a loaded campaign, not as a guest, not if a session is already open, not
+        /// while the ship is moving (UCU refuses then), and once per loaded campaign.
         /// </summary>
-        public static bool ShouldAutoHost(bool enabled, bool alreadyTriedThisCampaign, bool uiReady, bool inBattle, bool isGuest, bool hosting, bool shipMoving) =>
-            enabled && !alreadyTriedThisCampaign && uiReady && !inBattle && !isGuest && !hosting && !shipMoving;
+        public static bool ShouldAutoHost(bool enabled, bool party, bool alreadyTriedThisCampaign, bool uiReady, bool inBattle, bool isGuest, bool hosting, bool shipMoving) =>
+            enabled && party && !alreadyTriedThisCampaign && uiReady && !inBattle && !isGuest && !hosting && !shipMoving;
 
-        public static bool ShouldHostBeforeContract(bool enabled, bool modeOn, bool isGuest, bool hosting) =>
-            enabled && modeOn && !isGuest && !hosting;
-
-        /// <summary>The one-PC second player's callsign (coop-second-player.txt's first line): letters, digits, space, - and _,
-        /// at most 20; "Player 2" when empty.</summary>
-        public static string SecondPlayerName(string line)
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (char c in (line ?? "").Trim())
-                if (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_') sb.Append(c);
-            string s = sb.ToString().Trim();
-            if (s.Length > 20) s = s.Substring(0, 20).Trim();
-            return s.Length == 0 ? "Player 2" : s;
-        }
-
-        /// <summary>Its player id: fixed per name, so a rejoin is the same player, and never a real profile's GUID.</summary>
-        public static string SecondPlayerId(string name) => "second-player-" + (name ?? "").Replace(' ', '-').ToLowerInvariant();
-
-        /// <summary>A friend's ship-event request the host refuses while friends watch (GuestWatchesConversations): the
-        /// choice itself. Closing the result afterwards is still theirs to do.</summary>
-        public static bool RefuseGuestEventOp(bool guestWatches, string args)
-        {
-            if (!guestWatches || args == null) return false;
-            string[] f = args.Split(';');
-            return f.Length >= 2 && f[0] == "v1" && f[1] == "eventchoose";
-        }
+        public static bool ShouldHostBeforeContract(bool enabled, bool party, bool modeOn, bool isGuest, bool hosting) =>
+            enabled && party && modeOn && !isGuest && !hosting;
 
 
         public enum ShipReturn { Wait, Send, Drop }
@@ -644,58 +418,9 @@ namespace Mods.BattletechUCU.Coop
         public static bool ShouldAutoRejoin(string title, ulong knownSteamHost, bool enabled, bool leaving) =>
             enabled && !leaving && knownSteamHost != 0 && (title == "CONNECTION LOST" || title == "REJOIN FAILED");
 
-        /// <summary>
-        /// GuestCanSave: UCU refused a save only because the game is networked (GameInstance.CanSave: IsMultiplayer and not
-        /// the campaign host). A Campaign or Career game loaded on this PC may always be saved into this PC's own save folder,
-        /// with the game's own rules for when (start of a Mech's turn, no events): as the guest, while joining, after the
-        /// connection dropped, or while hosting in a state UCU doesn't count as "campaign host". Multiplayer skirmish (no
-        /// campaign loaded) stays unsaveable, as in UCU.
-        /// </summary>
-        public static bool MaySaveLocally(bool enabled, bool isMultiplayer, bool campaignLoaded, bool alreadySaving) =>
-            enabled && isMultiplayer && campaignLoaded && !alreadySaving;
-
         /// <summary>The players list keeps a place of its own on each kind of screen (their layouts differ).</summary>
         public static string OverlayScreenKey(bool inBattle, bool onShip, bool lanceScreen = false) =>
             inBattle ? "Battle" : lanceScreen ? "Lance" : onShip ? "Ship" : "Menu";
-
-        /// <summary>The PLAYERS' text sizes in percent of the game's (owner, 2026-12-12: SETTINGS > TEXT SIZE).</summary>
-        public static readonly int[] TextSizeSteps = { 85, 100, 115, 130 };
-
-        /// <summary>The text size step nearest a percent: its index.</summary>
-        public static int NearestTextSizeStep(int percent)
-        {
-            int best = 0;
-            for (int i = 1; i < TextSizeSteps.Length; i++)
-                if (Math.Abs(TextSizeSteps[i] - percent) < Math.Abs(TextSizeSteps[best] - percent)) best = i;
-            return best;
-        }
-
-        /// <summary>The chat icon, right in the upper-right corner (MOD7-T54; first beside the players icon, owner, 2026-12-12: "put the chat icon back but put it
-        /// in the same container as the party and settings"): turns the LOG (and its chat) on and off. 20x20, its frame
-        /// trimmed like the other two; one RRGGBBAA hex group a pixel, top row first.</summary>
-        public static readonly string[] ChatIcon =
-        {
-"FFFFFF92FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFFC1FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC2FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC1FFFFFFC2FFFFFF92",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFF9CFFFFFF00FFFFFF44FFFFFF43FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF41FFFFFF43FFFFFF44FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF37FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF37FFFFFF9C",
-"FFFFFF9CFFFFFF33FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFF8FFFFFFFAFFFFFFFAFFFFFFFAFFFFFFFFFFFFFFFFFFFFFF33FFFFFF9C",
-"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFCFFFFFFC8FFFFFFBAFFFFFFBBFFFFFFBBFFFFFFBBFFFFFFB9FFFFFFBDFFFFFFEFFFFFFFF8FFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
-"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFBFFFFFF1FFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFD0FFFFFFFFFFFFFFF6FFFFFFF6FFFFFFF6FFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFDFFFFFFFBFFFFFFEEFFFFFFF2FFFFFFF2FFFFFFF2FFFFFFEFFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF93FFFFFF82FFFFFF82FFFFFF82FFFFFF82FFFFFF83FFFFFF7FFFFFFF67FFFFFF64FFFFFF65FFFFFF63FFFFFF7DFFFFFFFAFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF3BFFFFFF0DFFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF10FFFFFF0DFFFFFF39FFFFFFFAFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFBFFFFFF3AFFFFFF0CFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0EFFFFFF0CFFFFFF3AFFFFFFFBFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFFA3FFFFFF32FFFFFFFFFFFFFFFCFFFFFF74FFFFFF55FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF57FFFFFF55FFFFFF74FFFFFFFCFFFFFFFFFFFFFF32FFFFFFA3",
-"FFFFFF9CFFFFFF32FFFFFFFFFFFFFFFCFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCFFFFFFFFFFFFFF32FFFFFF9C",
-"FFFFFF9CFFFFFF3AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5FFFFFFF5FFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF3AFFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFFA1FFFFFF9FFFFFFF9AFFFFFFAAFFFFFFEAFFFFFFF9FFFFFFFFFFFFFFFFFFFFFFB5FFFFFF99FFFFFF9BFFFFFF9BFFFFFF9BFFFFFF9BFFFFFF9FFFFFFFA1FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF87FFFFFFFFFFFFFFFFFFFFFF62FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9CFFFFFFFFFFFFFF39FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFFA1FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF61FFFFFF36FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFFA1",
-"FFFFFF63FFFFFF88FFFFFF86FFFFFF87FFFFFF87FFFFFF86FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF86FFFFFF86FFFFFF86FFFFFF86FFFFFF88FFFFFF63",
-        };
 
         /// <summary>The players icon, upper right: PLAYERS (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
         /// 2026-12-12: "try making the 24x24 pixel buttons smaller by trimming off the brown exterior"), one RRGGBBAA per pixel, rows top to bottom; drawn bare, as it is.</summary>
@@ -723,32 +448,6 @@ namespace Mods.BattletechUCU.Coop
 "FFFFFF63FFFFFF88FFFFFF86FFFFFF87FFFFFF87FFFFFF86FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF88FFFFFF86FFFFFF86FFFFFF86FFFFFF86FFFFFF88FFFFFF63"
         };
 
-        /// <summary>The cog, upper-right corner: CO-OP SETTINGS (owner, 2026-12-12, "make these the icons"): 20x20: the white symbol, most of its frame trimmed off (owner,
-        /// 2026-12-12: "try making the 24x24 pixel buttons smaller by trimming off the brown exterior"), one RRGGBBAA per pixel, rows top to bottom; drawn bare, as it is.</summary>
-        public static readonly string[] SettingsIcon =
-        {
-"FFFFFF92FFFFFFC2FFFFFFC1FFFFFF5BFFFFFF0AFFFFFFCEFFFFFFF9FFFFFF28FFFFFF01FFFFFF38FFFFFF2BFFFFFF00FFFFFF80FFFFFFFFFFFFFF91FFFFFF00FFFFFFA0FFFFFFC1FFFFFFC2FFFFFF92",
-"FFFFFFA2FFFFFF00FFFFFF00FFFFFF00FFFFFF14FFFFFFFBFFFFFFFFFFFFFFF1FFFFFF3EFFFFFF2AFFFFFF2DFFFFFF72FFFFFFFFFFFFFFFFFFFFFFACFFFFFF00FFFFFF09FFFFFF00FFFFFF00FFFFFFA2",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF08FFFFFF00FFFFFFCDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFFFFFFFFFF8FFFFFFF00FFFFFF15FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFF86FFFFFF0EFFFFFF16FFFFFF00FFFFFF2EFFFFFFEEFFFFFFFCFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFCFFFFFFE3FFFFFF2DFFFFFF00FFFFFF08FFFFFF00FFFFFF57",
-"FFFFFF00FFFFFF00FFFFFF00FFFFFF2BFFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFECFFFFFFBCFFFFFFBCFFFFFFECFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFF31FFFFFF03FFFFFF11FFFFFF06",
-"FFFFFF95FFFFFFA6FFFFFF98FFFFFFEDFFFFFFFFFFFFFFFFFFFFFFFEFFFFFF6AFFFFFF15FFFFFF00FFFFFF00FFFFFF15FFFFFF6BFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFF9FFFFFFD0FFFFFFEDFFFFFFCD",
-"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFFFDFFFFFF31FFFFFF00FFFFFF05FFFFFF09FFFFFF0DFFFFFF05FFFFFF00FFFFFF32FFFFFFFDFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
-"FFFFFF86FFFFFFFFFFFFFFF9FFFFFFF8FFFFFFFFFFFFFF63FFFFFF00FFFFFF12FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF11FFFFFF00FFFFFF63FFFFFFFFFFFFFFF8FFFFFFFCFFFFFFECFFFFFF31",
-"FFFFFF00FFFFFF75FFFFFFFFFFFFFFFFFFFFFFEBFFFFFF00FFFFFF04FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF04FFFFFF00FFFFFFECFFFFFFFFFFFFFFFFFFFFFF39FFFFFF0D",
-"FFFFFF23FFFFFF1AFFFFFFFFFFFFFFFFFFFFFFB4FFFFFF00FFFFFF0AFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF0AFFFFFF00FFFFFFB4FFFFFFFFFFFFFFFFFFFFFF21FFFFFF37",
-"FFFFFF38FFFFFF23FFFFFFFFFFFFFFFFFFFFFFB4FFFFFF00FFFFFF0AFFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF0BFFFFFF00FFFFFFB4FFFFFFFFFFFFFFFFFFFFFF1AFFFFFF24",
-"FFFFFF0DFFFFFF38FFFFFFFFFFFFFFFFFFFFFFEBFFFFFF00FFFFFF04FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF05FFFFFF00FFFFFFEBFFFFFFFFFFFFFFFFFFFFFF71FFFFFF00",
-"FFFFFF2FFFFFFFEAFFFFFFFCFFFFFFF8FFFFFFFFFFFFFF63FFFFFF00FFFFFF15FFFFFF00FFFFFF00FFFFFF00FFFFFF00FFFFFF12FFFFFF00FFFFFF65FFFFFFFFFFFFFFF8FFFFFFF9FFFFFFFFFFFFFF7F",
-"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFFFFDFFFFFF30FFFFFF00FFFFFF06FFFFFF0CFFFFFF0FFFFFFF07FFFFFF00FFFFFF30FFFFFFFEFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
-"FFFFFFD3FFFFFFF2FFFFFFD4FFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFCFFFFFF67FFFFFF14FFFFFF00FFFFFF00FFFFFF13FFFFFF67FFFFFFFCFFFFFFFFFFFFFFFFFFFFFFECFFFFFF9BFFFFFFAAFFFFFF98",
-"FFFFFF08FFFFFF16FFFFFF04FFFFFF33FFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFECFFFFFFBAFFFFFFB9FFFFFFEAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFF2CFFFFFF00FFFFFF00FFFFFF00",
-"FFFFFF54FFFFFF00FFFFFF05FFFFFF00FFFFFF31FFFFFFE5FFFFFFFBFFFFFFF7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFBFFFFFFEFFFFFFF30FFFFFF00FFFFFF11FFFFFF0AFFFFFF84",
-"FFFFFF9CFFFFFF00FFFFFF00FFFFFF14FFFFFF00FFFFFF91FFFFFFFFFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCEFFFFFF00FFFFFF04FFFFFF00FFFFFF00FFFFFF9C",
-"FFFFFFA1FFFFFF00FFFFFF00FFFFFF07FFFFFF00FFFFFFABFFFFFFFFFFFFFFFFFFFFFF76FFFFFF32FFFFFF2FFFFFFF40FFFFFFF3FFFFFFFFFFFFFFFBFFFFFF15FFFFFF01FFFFFF00FFFFFF00FFFFFFA1",
-"FFFFFF63FFFFFF88FFFFFF86FFFFFF6FFFFFFF00FFFFFF93FFFFFFFFFFFFFF83FFFFFF00FFFFFF20FFFFFF27FFFFFF01FFFFFF29FFFFFFFCFFFFFFD2FFFFFF0AFFFFFF40FFFFFF86FFFFFF88FFFFFF63"
-        };
-
         /// <summary>A pixel of an icon given as rows of RRGGBBAA (the owner's icons, white with alpha): false where it is
         /// fully transparent or the grid is malformed.</summary>
         public static bool HexIconPixel(string[] icon, int x, int y, out byte r, out byte g, out byte b, out byte a)
@@ -761,17 +460,6 @@ namespace Mods.BattletechUCU.Coop
             return a != 0;
         }
 
-        /// <summary>The connected guests to put on UCU's ready list (MOD7-T12, owner 2026-12-12: nobody waits on a
-        /// click): every one not on it yet, when GuestsAlwaysReady is on. Empty ids are skipped.</summary>
-        public static List<string> ReadyToAdd(ICollection<string> ready, IList<string> clientIds, bool alwaysReady)
-        {
-            var add = new List<string>();
-            if (!alwaysReady || clientIds == null) return add;
-            foreach (string id in clientIds)
-                if (!string.IsNullOrEmpty(id) && (ready == null || !ready.Contains(id)) && !add.Contains(id)) add.Add(id);
-            return add;
-        }
-
         /// <summary>The note shown while the guest rejoins by itself.</summary>
         public static string RejoiningText(int waitSeconds) =>
             "Your game rejoins the host by itself" +
@@ -779,27 +467,10 @@ namespace Mods.BattletechUCU.Coop
             ". Press Continue and stay on Join Campaign; leave it to stop.";
 
 
-        /// <summary>After REPAIR ALL.</summary>
-        public static string RepairedText(int mechs) =>
-            mechs == 1 ? "1 Mech repaired." : mechs + " Mechs repaired.";
-
-        /// <summary>AutoAcceptJoins: a join request from a friend is let in unless that player is banned.</summary>
-        public static bool ShouldAutoAccept(bool enabled, string playerId, bool banned) =>
-            enabled && !string.IsNullOrEmpty(playerId) && !banned;
-
-        /// <summary>
-        /// Clicking a Mech in battle (the popup menu's ASSIGN MECHS): the next seated player's seat (1-4) after the Mech's
-        /// planned seat, so the plan changes and BattleSeats hands the Mech over. Players with no seat (0) are spectators
-        /// and are never chosen. 0 if no other seat is filled.
-        /// </summary>
-        public static int NextSeat(int plannedSeat, IEnumerable<int> filledSeats)
-        {
-            List<int> seats = (filledSeats ?? Enumerable.Empty<int>()).Where(s => s >= 1 && s <= LanceSplit.MaxPlayers).Distinct().OrderBy(s => s).ToList();
-            if (!seats.Contains(1)) seats.Insert(0, 1); // the host always has seat 1
-            int i = seats.IndexOf(plannedSeat);
-            int next = seats[(i + 1) % seats.Count];
-            return next == plannedSeat ? 0 : next;
-        }
+        /// <summary>AutoAcceptJoins: a join request is let in without asking only from a player the host admitted before
+        /// (known: UCU "always allow" or a party entry) and not banned; anyone new goes through UCU's own approval.</summary>
+        public static bool ShouldAutoAccept(bool enabled, string playerId, bool banned, bool known) =>
+            enabled && !string.IsNullOrEmpty(playerId) && !banned && known;
 
         /// <summary>
         /// HostedBattlesAreCoop: a contract launched while hosting with nobody connected starts as a co-op battle (so a
@@ -807,13 +478,6 @@ namespace Mods.BattletechUCU.Coop
         /// </summary>
         public static bool HostedBattleIsCoop(bool enabled, bool hosting, int connectedGuests, bool impersonating) =>
             enabled && hosting && connectedGuests == 0 && !impersonating;
-
-        /// <summary>
-        /// Who may win the mission (escape hatch). In a real co-op battle only the host: the host's game decides the
-        /// campaign and brings the guest back with the results; a guest ending only their own game would break lockstep.
-        /// Single player and the solo test: you.
-        /// </summary>
-        public static bool CanWinMission(bool coopBattle, bool isHost) => !coopBattle || isHost;
 
         /// <summary>Players in the earlier list who aren't in the new one.</summary>
         public static List<string> Left(ICollection<string> before, ICollection<string> now) =>
@@ -857,19 +521,6 @@ namespace Mods.BattletechUCU.Coop
         }
 
         /// <summary>
-        /// The lance slots (1-based, first four, or more if planned) a role gets under the current plan, for text:
-        /// "1-2", "3-4", "1, 3", or "none".
-        /// </summary>
-        public static string SlotsText(SlotOwner who, int slots = MinLanceSlots)
-        {
-            var mine = new List<int>();
-            for (int i = 0; i < slots; i++) if (LanceSplit.Planned(i) == who) mine.Add(i + 1);
-            if (mine.Count == 0) return "none";
-            bool run = mine.Count > 1 && mine[mine.Count - 1] - mine[0] == mine.Count - 1;
-            return run ? mine[0] + "-" + mine[mine.Count - 1] : string.Join(", ", mine.Select(m => m.ToString()).ToArray());
-        }
-
-        /// <summary>
         /// The players in seat order (the host, then Players 2-4; anyone with no seat last), numbering them with seatOf.
         /// </summary>
         public static List<SessionPlayer> InSeatOrder(List<SessionPlayer> players, Func<string, int> seatOf)
@@ -879,146 +530,8 @@ namespace Mods.BattletechUCU.Coop
             return players.Select((p, i) => (p, i)).OrderBy(x => x.p.Seat == 0 ? int.MaxValue : x.p.Seat).ThenBy(x => x.i).Select(x => x.p).ToList();
         }
 
-        /// <summary>
-        /// In battle (host, once a second): who a lance Mech should belong to under the plan, or null to leave it.
-        /// The planned seat's player if they're connected, else the host. A Mech whose owner has disconnected is left
-        /// alone: UCU and its rejoin wait decide those, and give it back when they return.
-        /// </summary>
-        public static string BattleOwnerFor(string occupantOfPlannedSeat, bool occupantConnected, string hostId, string current, bool currentConnected)
-        {
-            if (string.IsNullOrEmpty(hostId)) return null;
-            bool currentIsHost = string.Equals(current, hostId, StringComparison.Ordinal);
-            if (!string.IsNullOrEmpty(current) && !currentIsHost && !currentConnected) return null;
-            string want = !string.IsNullOrEmpty(occupantOfPlannedSeat) && occupantConnected ? occupantOfPlannedSeat : hostId;
-            return string.Equals(want, current, StringComparison.Ordinal) ? null : want;
-        }
-
-        /// <summary>
-        /// The lance split by how many players are here (MOD7-T13, owner 2026-12-12: "on a 2 player game P1 gets M1, M2 and
-        /// P2 gets M3, M4; on four player every Mech is assigned to one player"): the lance in blocks, in seat order, the
-        /// host first; when the Mechs don't divide evenly the lower seats get one more (three players: 1-2, 3, 4).
-        /// </summary>
-        public static SlotOwner[] CountPlan(IList<int> seatsHere, int slots = MinLanceSlots)
-        {
-            var order = (seatsHere ?? new int[0]).Where(s => s >= 1 && s <= LanceSplit.MaxPlayers).Distinct().OrderBy(s => s).ToList();
-            if (!order.Contains(1)) order.Insert(0, 1);
-            var plan = new SlotOwner[Math.Max(slots, LanceSplit.Plan.Length)];
-            for (int i = 0; i < plan.Length; i++) plan[i] = SlotOwner.Host;
-            int n = order.Count, each = slots / n, extra = slots % n, at = 0;
-            for (int k = 0; k < n; k++)
-                for (int j = 0; j < each + (k < extra ? 1 : 0) && at < slots; j++) plan[at++] = LanceSplit.Seat(order[k]);
-            return plan;
-        }
-
-        /// <summary>The popup's click on a planned Mech: the next seat that's here (1, 2, ... then 1 again).</summary>
-        public static SlotOwner NextSeat(SlotOwner current, ICollection<int> seatsHere)
-        {
-            var here = (seatsHere ?? new int[0]).Where(s => s >= 1 && s <= LanceSplit.MaxPlayers).Distinct().OrderBy(s => s).ToList();
-            if (!here.Contains(1)) here.Insert(0, 1);
-            int next = here.FirstOrDefault(s => s > (int)current);
-            return LanceSplit.Seat(next == 0 ? here[0] : next);
-        }
-
-        /// <summary>The plan for the log: "Player 1 Mechs 1-2, Player 2 3-4, Player 3 none, Player 4 none".</summary>
-        public static string PlanText() =>
-            string.Join(", ", Enumerable.Range(1, LanceSplit.MaxPlayers).Select(p => "Player " + p + (p == 1 ? " Mechs " : " ") + SlotsText(LanceSplit.Seat(p))).ToArray());
-
-        /// <summary>The host's lance plan for the guests: "ccoop|plan|v1|HHG34..." (H = Player 1, G = Player 2, 3, 4).</summary>
-        public static string EncodePlan(SlotOwner[] plan) => SyncPrefix + "plan|v1|" + PlanLetters(plan);
-
-        /// <summary>The plan as one letter per slot: H = Player 1 (host), G = Player 2, 3, 4.</summary>
-        public static string PlanLetters(SlotOwner[] plan) =>
-            new string((plan ?? LanceSplit.DefaultPlan()).Select(o => o == SlotOwner.Player3 ? '3' : o == SlotOwner.Player4 ? '4' : o == SlotOwner.Guest ? 'G' : 'H').ToArray());
-
-        /// <summary>The plan in a plan message, or null if it isn't one.</summary>
-        public static SlotOwner[] DecodePlan(string payload)
-        {
-            const string head = SyncPrefix + "plan|v1|";
-            if (payload == null || !payload.StartsWith(head, StringComparison.Ordinal)) return null;
-            var plan = LanceSplit.DefaultPlan();
-            string rest = payload.Substring(head.Length);
-            for (int i = 0; i < plan.Length && i < rest.Length; i++)
-                if (rest[i] == 'H') plan[i] = SlotOwner.Host;
-                else if (rest[i] == 'G') plan[i] = SlotOwner.Guest;
-                else if (rest[i] == '3') plan[i] = SlotOwner.Player3;
-                else if (rest[i] == '4') plan[i] = SlotOwner.Player4;
-            return plan;
-        }
-
-        /// <summary>
-        /// Whether a conversation starting on the host is sent to the guest as a story conversation: UCU sends group
-        /// (story) conversations; the mod adds one-on-one crew chats (MirrorCrewChats).
-        /// </summary>
-        public static bool MirrorAsStory(bool isGroup, bool mirrorCrewChats) => isGroup || mirrorCrewChats;
-
-        /// <summary>
-        /// What the company looks like on the ship, for telling each player what the other changed. Mechs by GUID
-        /// (name and a loadout signature), pilots by GUID (callsign and a skills/injury signature), storage by item name.
-        /// </summary>
-        public sealed class ShipState
-        {
-            public readonly Dictionary<string, (string name, string loadout)> Mechs = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
-            public readonly Dictionary<string, (string callsign, string skills)> Pilots = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
-            public readonly Dictionary<string, int> Items = new Dictionary<string, int>(StringComparer.Ordinal);
-        }
-
-        /// <summary>
-        /// One line per change between two looks at the ship, said as "who did it" ("GunGreenEyes hired Medusa.").
-        /// Storage lines are left out when a Mech was refit (a refit moves items in and out of storage), and at most
-        /// a few items are named.
-        /// </summary>
-        public static List<string> DescribeChanges(ShipState before, ShipState after, string who)
-        {
-            var lines = new List<string>();
-            if (before == null || after == null) return lines;
-            who = string.IsNullOrEmpty(who) ? "Your partner" : who;
-            bool refit = false;
-            foreach (var m in after.Mechs)
-            {
-                if (!before.Mechs.TryGetValue(m.Key, out var old)) lines.Add(who + " added " + m.Value.name + " to the Mech bay.");
-                else if (old.loadout != m.Value.loadout) { lines.Add(who + " refit " + m.Value.name + "."); refit = true; }
-                else if (old.name != m.Value.name) lines.Add(who + " renamed " + old.name + " to " + m.Value.name + ".");
-            }
-            foreach (var m in before.Mechs)
-                if (!after.Mechs.ContainsKey(m.Key)) lines.Add(who + " removed " + m.Value.name + " from the Mech bay.");
-            foreach (var p in after.Pilots)
-            {
-                if (!before.Pilots.TryGetValue(p.Key, out var old)) lines.Add(who + " hired " + p.Value.callsign + ".");
-                else if (old.skills != p.Value.skills) lines.Add(who + " trained " + p.Value.callsign + ".");
-                else if (old.callsign != p.Value.callsign) lines.Add(who + " renamed " + old.callsign + " to " + p.Value.callsign + ".");
-            }
-            foreach (var p in before.Pilots)
-                if (!after.Pilots.ContainsKey(p.Key)) lines.Add(who + " dismissed " + p.Value.callsign + ".");
-            if (!refit)
-            {
-                var gained = new List<string>();
-                var lost = new List<string>();
-                foreach (string item in after.Items.Keys.Union(before.Items.Keys).OrderBy(k => k, StringComparer.Ordinal))
-                {
-                    int was = before.Items.TryGetValue(item, out int b) ? b : 0, now = after.Items.TryGetValue(item, out int a) ? a : 0;
-                    if (now > was) gained.Add((now - was) + "x " + item);
-                    else if (now < was) lost.Add((was - now) + "x " + item);
-                }
-                if (gained.Count > 0) lines.Add(who + " added to storage: " + Few(gained) + ".");
-                if (lost.Count > 0) lines.Add(who + " took from storage: " + Few(lost) + ".");
-            }
-            return lines;
-        }
-
         static string Few(List<string> items) =>
             string.Join(", ", items.Take(4).ToArray()) + (items.Count > 4 ? " and " + (items.Count - 4) + " more" : "");
-
-        /// <summary>
-        /// Who made the change the watcher just saw. Host: the guest, if one of their requests was handled in the last
-        /// few seconds; otherwise the host (not announced to themselves). Guest: the host, unless the guest's own
-        /// request was sent in the last few seconds. Null = it was you: say nothing.
-        /// </summary>
-        public static string ChangedBy(bool isHost, double secondsSincePartnerRequest, double secondsSinceOwnRequest, string partnerName)
-        {
-            const double window = 5;
-            if (isHost) return secondsSincePartnerRequest >= 0 && secondsSincePartnerRequest < window ? partnerName ?? "Your partner" : null;
-            return secondsSinceOwnRequest >= 0 && secondsSinceOwnRequest < window ? null : partnerName ?? "The host";
-        }
 
         /// <summary>The host went to the main menu with the team connected: "ccoop|status|v1|menu".</summary>
         public const string HostAtMenuMessage = SyncPrefix + "status|v1|menu";
@@ -1130,15 +643,6 @@ namespace Mods.BattletechUCU.Coop
                    "Mech model folders (CAB-...) come from BattletechModders on GitHub. Then restart the game.";
         }
 
-        /// <summary>
-        /// A BattletechUCU mod's name from its game folder, the Mods.BattletechUCU. prefix already taken off: the folder is
-        /// named by the mod and the UCU release (owner, 2026-12-11: "BattleMechs.2.4.6-5B"); an older install has no release.
-        /// </summary>
-        /// <summary>Two Local Network announcements are the same game (MOD7-T56: one arrives per network adapter): the same
-        /// host player, port and creation time. A missing host id never matches.</summary>
-        public static bool SameLanGame(string hostA, int portA, DateTime createdA, string hostB, int portB, DateTime createdB) =>
-            !string.IsNullOrEmpty(hostA) && hostA == hostB && portA == portB && createdA == createdB;
-
         public static string ModFolderName(string folder)
         {
             if (string.IsNullOrEmpty(folder)) return folder ?? "";
@@ -1173,10 +677,6 @@ namespace Mods.BattletechUCU.Coop
             "Steam's in-game overlay isn't available, so its invite list can't open here. Your friends list is open in Steam: "
             + "right-click your friend > Invite to Game. (Start the game through Steam, with the Steam overlay on, and INVITE FRIEND opens the list in the game.)";
 
-        /// <summary>The chat line in a battle the host plays alone: it can still be joined.</summary>
-        public static string JoinableLine() =>
-            "Co-op: a friend can join this battle (in Steam, right-click them > Invite to Game); " + GuestGetsText(true) + ". PLAYERS (the players icon, upper right) shows who controls what.";
-
         public enum LobbyStep { Nothing, Open, HandOver, Close }
 
         /// <summary>
@@ -1199,63 +699,14 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>What the host is told when a friend connects.</summary>
         public static string ConnectedText(string name, bool inBattle) =>
             (string.IsNullOrEmpty(name) ? "A player" : name) + " has connected." +
-            " " + Capital(GuestGetsText(inBattle)) + ". PLAYERS (the players icon, upper right) shows who controls which slot.";
+            (inBattle ? " They watch this battle; from the next drop the lance screen's OWNER gives them Mechs."
+                      : " The lance screen's OWNER gives them Mechs; MULTIPLAYER sets what they may do on the ship.");
 
-        static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         /// <summary>Guest: whether to keep retrying a Steam host who isn't hosting yet (they're still at their main menu).</summary>
         public static bool KeepWaitingForHost(DateTime since, DateTime now, int waitSeconds) =>
             waitSeconds > 0 && since != default(DateTime) && now >= since && (now - since).TotalSeconds < waitSeconds;
 
-
-        /// <summary>
-        /// Everything UCU lets the host grant a guest on the ship (BattleTech.Network.CampaignPermission): MechBay 0x1,
-        /// Starmap 0x2, Store 0x4, Engineering 0x8, Mechwarriors 0x10, Contracts 0x20, FullControl 0x40, Decisions 0x100.
-        /// Never Host (0x80): UCU keeps that for the host's own game.
-        /// </summary>
-        public const int GuestShipGrant = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x100;
-
-        /// <summary>A negotiated share at the top of its slider (the game stores them as 0..1).</summary>
-        public const float MaxShare = 1f;
-
-        /// <summary>Why Player 2's conversation choice isn't taken.</summary>
-        public const string WatchConversationText = "The host makes the choices in conversations; you're watching.";
-
-        /// <summary>Whether a guest's current grant (UCU's flags) lacks anything of the full ship grant.</summary>
-        public static bool NeedsGuestGrant(int current) => (current & GuestShipGrant) != GuestShipGrant;
-
-        /// <summary>The request kind the guest sends for ship actions UCU keeps for the host (expenditure, alliances, heraldry).</summary>
-        public const string ShipRequestKind = "CCoop";
-
-        /// <summary>UCU's FullControl flag: what a guest needs for the mod's ship requests.</summary>
-        public const int FullControlFlag = 0x40;
-
-        /// <summary>Whether a guest with these UCU flags may send the mod's ship requests.</summary>
-        public static bool MayUseShipRequests(int flags) => (flags & FullControlFlag) != 0;
-
-        /// <summary>
-        /// A guest's ship request as UCU's request payload carries it: "op;field;field", every part escaped so it holds no
-        /// '|' (UCU splits its payload on it) and no ';'.
-        /// </summary>
-        public static string EncodeShipRequest(string op, params string[] fields) =>
-            string.Join(";", new[] { op }.Concat(fields ?? new string[0]).Select(f => Uri.EscapeDataString(f ?? "")).ToArray());
-
-        /// <summary>Reads EncodeShipRequest's text back; false for empty or malformed text.</summary>
-        public static bool TryDecodeShipRequest(string args, out string op, out string[] fields)
-        {
-            op = null;
-            fields = new string[0];
-            if (string.IsNullOrEmpty(args)) return false;
-            try
-            {
-                string[] parts = args.Split(';').Select(Uri.UnescapeDataString).ToArray();
-                if (parts[0].Length == 0) return false;
-                op = parts[0];
-                fields = parts.Skip(1).ToArray();
-                return true;
-            }
-            catch (UriFormatException) { return false; }
-        }
 
     }
 }

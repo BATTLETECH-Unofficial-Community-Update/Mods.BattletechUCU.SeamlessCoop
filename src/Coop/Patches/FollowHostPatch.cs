@@ -74,7 +74,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             CampaignSessionHost host = CampaignSessionHost.Active;
             SimGameState sim = game.Simulation;
             switch (CoopRules.GuestsHomeAfterUnresolvedBattle(host != null, game.Combat != null, sim != null && sim.UXAttached,
-                        host == null ? 0 : FixedLanceSplitPatch.ClientCount(host)))
+                        host == null ? 0 : HostRefs.ClientCount(host)))
             {
                 case CoopRules.ShipReturn.Wait: return;
                 case CoopRules.ShipReturn.Drop: _pending = false; return;

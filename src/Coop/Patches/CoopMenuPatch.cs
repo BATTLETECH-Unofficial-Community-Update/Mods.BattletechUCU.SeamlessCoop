@@ -185,31 +185,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("could not order the popup's buttons; they show in the game's order", e); }
         }
 
-        /// <summary>
-        /// Host: who controls lance slot M(slot+1) (owner, 2026-12-12: PLAYERS decides which player controls which
-        /// Mech, whoever fields the Mechs). The guests are sent the plan; the lance screen and battle follow it.
-        /// </summary>
-        internal static void SetPlanned(int slot, SlotOwner who)
-        {
-            if (CampaignPermissions.IsClient && CampaignSessionHost.Active == null) return; // the host decides
-            if (!LanceSplit.SetPlanned(slot, who)) return;
-            Log.Info("lance plan: M" + (slot + 1) + " goes to P" + (int)who + " (" + CoopRules.PlanText() + ")");
-            BattleLog.Feed.Post("M" + (slot + 1) + " is now P" + (int)who + "'s.");
-            CoopSync.SendPlan();
-            PlayersChanged();
-        }
-
-        /// <summary>Host: replace the whole plan (the deal by player count). Same follow-up as SetPlanned.</summary>
-        internal static void SetPlan(SlotOwner[] plan, string why)
-        {
-            string before = CoopRules.PlanLetters(LanceSplit.Plan);
-            LanceSplit.SetPlan(plan);
-            if (CoopRules.PlanLetters(LanceSplit.Plan) == before) return;
-            Log.Info("lance plan (" + why + "): " + CoopRules.PlanText());
-            BattleLog.Feed.Post("Lance dealt (" + why + "): " + CoopRules.PlanText() + ".");
-            CoopSync.SendPlan();
-            PlayersChanged();
-        }
 
 
         internal static int LanceSize(CombatGameState combat) => Math.Min(combat?.LocalPlayerTeam?.units.Count ?? 0, 8);
@@ -296,37 +271,6 @@ namespace Mods.BattletechUCU.Coop.Patches
     }
 
     /// <summary>
-    /// Hides UCU's MULTIPLAYER button in the options menu (Esc) in the campaign (HideMultiplayerButton): friends join from
-    /// PLAYERS. Nothing is added (owner, 2026-12-12: no extra co-op buttons; the mod's settings are the cog, upper right).
-    /// </summary>
-    [HarmonyPatch(typeof(SimGameOptionsMenu), "RefreshCampaignButtons")]
-    internal static class CoopMenuButtonPatch
-    {
-        static readonly FieldInfo MultiplayerField = AccessTools.Field(typeof(SimGameOptionsMenu), "multiplayer");
-
-        /// <summary>UCU's MULTIPLAYER button was hidden at least once.</summary>
-        internal static bool HidMultiplayer;
-        static bool _failed;
-
-        static void Postfix(SimGameOptionsMenu __instance, GameInstance game)
-        {
-            if (!CoopCore.Settings.HideMultiplayerButton || _failed || game?.Simulation == null || !CoopModes.On(game.Simulation.IsCareerMode())) return;
-            try
-            {
-                // UCU shows its MULTIPLAYER again on every refresh (RefreshCampaignButtons), so hide it after each one:
-                // friends join from PLAYERS. Nothing is added to the Esc menu (its Settings has CO-OP SETTINGS).
-                object mp = MultiplayerField?.GetValue(__instance);
-                if (Unity.Alive(mp)) { Unity.Call(Unity.Get(mp, "gameObject"), "SetActive", false); HidMultiplayer = true; }
-            }
-            catch (Exception e)
-            {
-                _failed = true;
-                Log.Error("could not hide UCU's MULTIPLAYER button in the Esc menu", e);
-            }
-        }
-    }
-
-    /// <summary>
     /// Load a save and you're hosting (AutoHost): on the ship, once a campaign is loaded, the mod opens the co-op
     /// session exactly as the MULTIPLAYER panel's Open would (a friends-only Steam lobby, so "Invite to Game" in
     /// Steam works). Once per loaded campaign; closing the session yourself isn't undone. A battle save reopens it
@@ -406,7 +350,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             bool moving = sim.TravelState == SimGameTravelStatus.TRANSITION_ANIMATING || sim.IsTransitionAnimating();
             KeepTeamOnLoad(sim, moving);
             if (!CoopModes.On(sim.IsCareerMode())) return;
-            if (!CoopRules.ShouldAutoHost(CoopCore.Settings.AutoHost, ReferenceEquals(sim, _triedFor), sim.UXAttached, game?.Combat != null,
+            if (!CoopRules.ShouldAutoHost(CoopCore.Settings.AutoHost, Party.Formed, ReferenceEquals(sim, _triedFor), sim.UXAttached, game?.Combat != null,
                     CampaignPermissions.IsClient, CampaignSessionHost.Active != null, moving)) return;
             _triedFor = sim;
             TryHost("campaign loaded");
@@ -454,7 +398,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 CampaignSidecar sidecar = Player2Seat.SidecarRef(__instance);
-                if (!CoopRules.ShouldAutoAccept(CoopCore.Settings.AutoAcceptJoins, pending.PlayerID, sidecar != null && sidecar.Banned(pending.PlayerID))) return;
+                if (!CoopRules.ShouldAutoAccept(CoopCore.Settings.AutoAcceptJoins, pending.PlayerID, sidecar != null && sidecar.Banned(pending.PlayerID), Party.Known(__instance, pending.PlayerID))) return;
                 IGameServer server = Player2Seat.ServerRef(__instance);
                 if (server?.JoinGate == null) return;
                 server.JoinGate.Accept(pending.PlayerID);

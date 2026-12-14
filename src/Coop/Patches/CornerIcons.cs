@@ -5,29 +5,20 @@ using UnityEngine;
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
-    /// The three icons in the upper-right corner, side by side, drawn bare (no box or border): left to right the players icon
-    /// (PLAYERS), the cog (CO-OP SETTINGS) and the chat icon (the LOG on and off) in the corner (MOD7-T54) (owner, 2026-12-12: "put Party and Settings in the upper right
-    /// corner side by side"; "put them RIGHT in the corner, 0px offset"). Each toggles the one window: a click opens its
-    /// page, a second click closes it, a click on the other switches to its page. Invisible, and taking no clicks, until
-    /// the mouse is in the 64x20 px area around them (owner, 2026-12-12: "invisible until you hover over a container around
-    /// them which is exactly 40px x 20px so it doesnt mess with the UI at all unless you actively want to mess with those
-    /// settings"); while their window is open they stay drawn.
+    /// The players icon in the upper-right corner, drawn bare (no box or border), invisible and taking no clicks until the
+    /// mouse is in its 20x20 px area; while PLAYERS is open it stays drawn.
     /// </summary>
     internal static class CornerIcons
     {
-        /// <summary>The gap between two icons (owner, 2026-12-12: "lets make it 64x20 and put 2px gap between the buttons").</summary>
-        internal const float Gap = 2f;
-
-        /// <summary>The 64x20 px area the three icons live in: three 20 px icons and two 2 px gaps (owner, 2026-12-12). In
-        /// battle it sits just below the game's own top-right buttons (retreat and menu), right edges lined up, because
-        /// a mouse in the screen's corner scrolls the battle camera (owner, 2026-12-12, MOD7-T59: "put the button row below
-        /// and aligned right, it starts scrolling as soon as I go that far to the upper right"). Elsewhere: the corner.</summary>
+        /// <summary>The 20x20 px area of the icon. In battle it sits just below the game's own top-right buttons (retreat
+        /// and menu), right edges lined up, because a mouse in the screen's corner scrolls the battle camera. Elsewhere:
+        /// the corner.</summary>
         internal static Rect Area
         {
             get
             {
                 Rect? below = BelowGameButtons();
-                return below ?? new Rect(Screen.width - 64, 0, 64, 20);
+                return below ?? new Rect(Screen.width - IconSize, 0, IconSize, IconSize);
             }
         }
 
@@ -36,7 +27,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         static Rect? _below;
         static int _belowFrame = -1;
 
-        /// <summary>In battle: the 64x20 area under the game's retreat and menu buttons, right-aligned with them; else null.</summary>
+        /// <summary>In battle: the icon's area under the game's retreat and menu buttons, right-aligned with them; else null.</summary>
         static Rect? BelowGameButtons()
         {
             if (_belowFrame == Time.frameCount) return _below;
@@ -60,8 +51,8 @@ namespace Mods.BattletechUCU.Coop.Patches
                     right = Mathf.Max(right, sr.xMax);
                     bottom = Mathf.Max(bottom, sr.yMax);
                 }
-                if (right == float.MinValue || right <= 64 || bottom < 0 || bottom > Screen.height / 2f) return null;
-                _below = new Rect(Mathf.Round(right) - 64, Mathf.Round(bottom) + 4, 64, 20);
+                if (right == float.MinValue || right <= IconSize || bottom < 0 || bottom > Screen.height / 2f) return null;
+                _below = new Rect(Mathf.Round(right) - IconSize, Mathf.Round(bottom) + 4, IconSize, IconSize);
             }
             catch { _below = null; }
             return _below;
@@ -73,18 +64,8 @@ namespace Mods.BattletechUCU.Coop.Patches
         /// <summary>Every corner icon is 20x20 px (owner, 2026-12-12: "they can be 20x20").</summary>
         internal const float IconSize = 20f;
 
-        // Left to right: players, cog, chat. The chat icon sits right in the corner (owner, 2026-12-12, MOD7-T54: "the Chat
-        // icon was supposed to be on the far right").
-
-        /// <summary>The chat icon, in the upper-right corner.</summary>
-        internal static Rect Chat(Texture2D chat, Texture2D players, Texture2D cog) { Rect a = Area; return new Rect(a.xMax - chat.width, a.y, chat.width, chat.height); }
-
-        /// <summary>The cog, 2 px left of the chat icon.</summary>
-        internal static Rect Cog(Texture2D cog) { Rect a = Area; return new Rect(a.xMax - IconSize - Gap - cog.width, a.y, cog.width, cog.height); }
-
-        /// <summary>The players icon, 2 px left of the cog.</summary>
-        internal static Rect Players(Texture2D players, Texture2D cog) =>
-            new Rect(Area.xMax - IconSize - Gap - cog.width - Gap - players.width, Area.y, players.width, players.height);
+        /// <summary>The players icon.</summary>
+        internal static Rect Players(Texture2D players) { Rect a = Area; return new Rect(a.xMax - players.width, a.y, players.width, players.height); }
 
         /// <summary>A uGUI element's rectangle on screen, in GUI coordinates (y down).</summary>
         internal static Rect ScreenRect(RectTransform rt)
@@ -103,9 +84,19 @@ namespace Mods.BattletechUCU.Coop.Patches
             return Rect.MinMaxRect(x0, y0, x1, y1);
         }
 
-        /// <summary>The chat icon's click: the LOG (and its chat) on or off (owner, 2026-12-12: "the chat button turns the log
-        /// on and off"; the LOG WINDOW switch in CO-OP SETTINGS is gone).</summary>
-        internal static void ToggleLog() => BattleLog.LogPanel.Shown = !BattleLog.LogPanel.Shown;
+        /// <summary>A texture from an icon of RRGGBBAA rows (CoopRules.HexIconPixel), point filtered: crisp at its own size.</summary>
+        internal static Texture2D HexIcon(string[] icon)
+        {
+            int h = icon.Length, w = icon[0].Length / 8;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    px[(h - 1 - y) * w + x] = CoopRules.HexIconPixel(icon, x, y, out byte r, out byte g, out byte b, out byte al) ? new Color32(r, g, b, al) : new Color32(0, 0, 0, 0);
+            tex.SetPixels32(px);
+            tex.Apply();
+            return tex;
+        }
 
         /// <summary>Draws the bare icon at r, a little dimmer unless pointed at; true when it is clicked.</summary>
         internal static bool Draw(Rect r, Texture2D icon)

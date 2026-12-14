@@ -2,7 +2,7 @@
   "Name": "Mods.BattletechUCU.SeamlessCoop",
   "Enabled": true,
   "Version": "2.4.8-5B",
-  "Description": "Campaign and Career co-op for up to four players on BATTLETECH UCU, as a party that carries through whatever you do. Invite friends with Steam's Invite to Game, at the main menu or in a game; they wait for you, follow you through every save you load and back to the main menu, rejoin by themselves after a drop, and can join a battle already under way (as observers until the next drop). The host's permission grants from UCU's MULTIPLAYER panel follow each friend from save to save. PLAYERS (the icon in the upper-right corner) lists the party. Single-player play is unchanged until a friend joins. MIT license.",
+  "Description": "Campaign and Career co-op for up to four players on BATTLETECH UCU, as a party that carries through whatever you do. Invite friends with Steam's Invite to Game, at the main menu or in a game; they wait for you, follow you through every save you load and back to the main menu, rejoin by themselves after a drop, and can join a battle already under way (as observers until the next drop). Invited friends get in without an approval prompt. PLAYERS (the icon in the upper-right corner) lists the party and sets what each friend may do on the ship (GRANTS), even before they join; those grants, and any set in UCU's MULTIPLAYER panel, follow each friend from save to save. Single-player play is unchanged until a friend joins. MIT license.",
   "Author": "mindattic",
   "Website": "https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop",
   "DLL": "Mods.BattletechUCU.SeamlessCoop.dll",

@@ -109,11 +109,7 @@ namespace Mods.BattletechUCU.Coop
 
         static List<string> Modes
         {
-            get
-            {
-                try { return AppDomain.CurrentDomain.GetData(ModesKey) as List<string>; }
-                catch { return null; }
-            }
+            get { return AppDomain.CurrentDomain.GetData(ModesKey) as List<string>; }
         }
 
         /// <summary>Switches on the modes named. True when the caller is the first and must run the core.</summary>
@@ -168,12 +164,8 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>The game loaded now is a mode with co-op on (Campaign or Career by the save; any mode at the main menu).</summary>
         public static bool OnForCurrentGame()
         {
-            try
-            {
-                BattleTech.SimGameState sim = BattleTech.UnityGameInstance.BattleTechGame?.Simulation;
-                if (sim != null) return On(sim.IsCareerMode());
-            }
-            catch { }
+            BattleTech.SimGameState sim = BattleTech.UnityGameInstance.BattleTechGame?.Simulation;
+            if (sim != null) return On(sim.IsCareerMode());
             return On(CoopMode.Campaign) || On(CoopMode.Career);
         }
     }
@@ -203,8 +195,9 @@ namespace Mods.BattletechUCU.Coop
         /// is loaded; an accepted invite waits until the host loads one.</summary>
         public bool InviteFromMainMenu = true;
 
-        /// <summary>A join request from a player the host admitted before (UCU "always allow", or a party entry) is let in
-        /// without asking; anyone new goes through UCU's own approval. Banned players are refused.</summary>
+        /// <summary>A join request from a player the host invited (a member of the host's Steam lobby) or admitted before
+        /// (UCU "always allow", or a party entry) is let in without asking; anyone else goes through UCU's own approval.
+        /// Banned players are refused.</summary>
         public bool AutoAcceptJoins = true;
 
         /// <summary>Guest: after accepting an invite, how many seconds to keep trying to reach a host who hasn't loaded a save yet.</summary>

@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 $shared = Join-Path (Split-Path $PSScriptRoot -Parent) 'Mods.BattletechUCU.Shared'
 if (-not (Test-Path (Join-Path $shared 'tools\build-mod.ps1'))) {
     Write-Host "Getting BattletechUCU Shared into $shared"
-    git clone https://github.com/mindattic/Mods.BattletechUCU.Shared.git $shared
+    git clone https://github.com/BATTLETECH-Unofficial-Community-Update/Mods.BattletechUCU.Shared.git $shared
     if ($LASTEXITCODE -ne 0) { Write-Host 'Could not get Shared. Install git, or clone it beside this folder.' -ForegroundColor Red; exit 1 }
 }
 & (Join-Path $shared 'tools\build-mod.ps1') -ModDir $PSScriptRoot -GameDir $GameDir -NoDeploy:$NoDeploy -NoPause:$NoPause

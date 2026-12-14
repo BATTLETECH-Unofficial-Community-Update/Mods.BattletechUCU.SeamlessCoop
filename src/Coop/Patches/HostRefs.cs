@@ -9,8 +9,6 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// <summary>UCU's private CampaignSessionHost fields the session code reads: the mission setup and the connected clients.</summary>
     internal static class HostRefs
     {
-        internal static readonly AccessTools.FieldRef<CampaignSessionHost, CampaignSetupState> SetupRef =
-            AccessTools.FieldRefAccess<CampaignSessionHost, CampaignSetupState>("setup");
         static readonly AccessTools.FieldRef<CampaignSessionHost, List<NetworkSession>> ClientsRef =
             AccessTools.FieldRefAccess<CampaignSessionHost, List<NetworkSession>>("clients");
 

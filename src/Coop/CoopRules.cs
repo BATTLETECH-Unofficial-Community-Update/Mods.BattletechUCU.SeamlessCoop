@@ -243,12 +243,6 @@ namespace Mods.BattletechUCU.Coop
         }
 
 
-        /// <summary>
-        /// The player colours (owner, 2026-12-11): one palette in the style of the first two, bright and the same strength
-        /// (each channel 40, 9F or FF). P1 starts sky blue, P2 orange (the LOG's), P3 purple, P4 green (the first four; owner, 2026-12-12, MOD7-T60: red reads as damage); each seat may pick
-        /// another from the palette in PLAYERS, never one another seat has (SeatColour, NextColour).
-        /// </summary>
-        public static readonly string[] ColourNames = { "Blue", "Orange", "Purple", "Green", "Yellow", "Cyan", "Red", "Magenta", "Lime", "Pink" };
         public static readonly string[] ColourHex = { "409FFF", "FF9F40", "9F40FF", "40FF40", "FFFF40", "40FFFF", "FF4040", "FF40FF", "9FFF40", "FF409F" };
 
         /// <summary>The key a seat's picked colour is kept under (and sent to the guests by): "P1".."P4".</summary>
@@ -257,10 +251,6 @@ namespace Mods.BattletechUCU.Coop
         /// <summary>A seat's colour: the one picked for it, else its default (P1 blue, P2 orange, P3 purple, P4 green).</summary>
         public static int SeatColour(IDictionary<string, int> picked, int seat) =>
             picked != null && picked.TryGetValue(SeatColourKey(seat), out int c) && c >= 0 && c < ColourHex.Length ? c : DefaultColour(seat - 1);
-
-        /// <summary>The colours the other seats (1-4, not `seat`) have now.</summary>
-        public static HashSet<int> OtherSeatColours(IDictionary<string, int> picked, int seat) =>
-            new HashSet<int>(Enumerable.Range(1, LanceSplit.MaxPlayers).Where(s => s != seat).Select(s => SeatColour(picked, s)));
 
         /// <summary>The colour a player starts with: their place in the player list (host first).</summary>
         public static int DefaultColour(int playerIndex) => ((playerIndex % ColourHex.Length) + ColourHex.Length) % ColourHex.Length;
@@ -549,9 +539,6 @@ namespace Mods.BattletechUCU.Coop
             foreach (SessionPlayer p in players) p.Seat = p.Host ? 1 : seatOf == null ? 0 : seatOf(p.Id);
             return players.Select((p, i) => (p, i)).OrderBy(x => x.p.Seat == 0 ? int.MaxValue : x.p.Seat).ThenBy(x => x.i).Select(x => x.p).ToList();
         }
-
-        static string Few(List<string> items) =>
-            string.Join(", ", items.Take(4).ToArray()) + (items.Count > 4 ? " and " + (items.Count - 4) + " more" : "");
 
         /// <summary>The host went to the main menu with the team connected: "ccoop|status|v1|menu".</summary>
         public const string HostAtMenuMessage = SyncPrefix + "status|v1|menu";

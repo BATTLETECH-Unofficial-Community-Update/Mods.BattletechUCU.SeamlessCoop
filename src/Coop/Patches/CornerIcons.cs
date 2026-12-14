@@ -2,6 +2,8 @@ using BattleTech;
 using BattleTech.UI;
 using UnityEngine;
 
+using Mods.BattletechUCU.Shared;
+
 namespace Mods.BattletechUCU.Coop.Patches
 {
     /// <summary>
@@ -54,7 +56,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (right == float.MinValue || right <= IconSize || bottom < 0 || bottom > Screen.height / 2f) return null;
                 _below = new Rect(Mathf.Round(right) - IconSize, Mathf.Round(bottom) + 4, IconSize, IconSize);
             }
-            catch { _below = null; }
+            catch (System.Exception e) { Log.ErrorOnce("could not place the players icon under the battle menu; it goes in the corner", e); _below = null; }
             return _below;
         }
 

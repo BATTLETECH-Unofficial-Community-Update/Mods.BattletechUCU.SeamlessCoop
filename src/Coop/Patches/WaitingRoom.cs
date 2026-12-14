@@ -159,36 +159,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("could not read the rejoin gates", e); _gatesLogged = float.MaxValue; }
         }
 
-        /// <summary>
-        /// Host: invite a Steam friend by their name into this game's Steam lobby, as Steam's Invite to Game does (they get
-        /// the invite in Steam and join as the next player). For a scripted test, where the Steam overlay can't be
-        /// clicked (the AutoPlay bridge's InviteFriend, MOD7-T61). Returns what happened.
-        /// </summary>
-        internal static string InviteByName(string name)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(name)) return "no name";
-                if (CampaignPermissions.IsClient || !SteamLobby.Enabled || HostLobby == null) return "not hosting a Steam lobby";
-                var lobby = (CSteamID)HostLobby.GetValue(null);
-                if (lobby == CSteamID.Nil) return "the Steam lobby isn't open yet";
-                lock (SteamAsyncFile.DispatchLock)
-                {
-                    int n = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
-                    for (int i = 0; i < n; i++)
-                    {
-                        CSteamID f = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
-                        if (!string.Equals(SteamFriends.GetFriendPersonaName(f), name, StringComparison.OrdinalIgnoreCase)) continue;
-                        bool sent = SteamMatchmaking.InviteUserToLobby(lobby, f);
-                        Log.Info("invite by name: " + name + (sent ? " invited" : " could not be invited"));
-                        return sent ? "invited " + name : "Steam refused the invite";
-                    }
-                }
-                return "no Steam friend named " + name;
-            }
-            catch (Exception e) { Log.Error("invite by name failed", e); return "failed: " + e.Message; }
-        }
-
         /// <summary>This game's Steam id, for YOUR ADDRESS (UCU's DIRECT ADDRESS takes a SteamID).</summary>
         internal static string MySteamId()
         {
@@ -200,7 +170,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         internal static string NameOfSteamId(ulong id)
         {
             try { lock (SteamAsyncFile.DispatchLock) return SteamFriends.GetFriendPersonaName(new CSteamID(id)); }
-            catch { return id.ToString(); }
+            catch (InvalidOperationException e) { Log.ErrorOnce("Steam could not give a friend's name; showing their Steam id", e); return id.ToString(); }
         }
     }
 

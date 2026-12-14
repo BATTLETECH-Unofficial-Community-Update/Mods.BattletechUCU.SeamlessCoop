@@ -26,15 +26,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             throw new MissingMemberException(t.FullName, name);
         }
 
-        internal static void Set(object o, string name, object value)
-        {
-            Type t = o.GetType();
-            PropertyInfo p = AccessTools.Property(t, name);
-            if (p != null) { p.SetValue(o, value, null); return; }
-            FieldInfo f = AccessTools.Field(t, name) ?? throw new MissingMemberException(t.FullName, name);
-            f.SetValue(o, value);
-        }
-
         /// <summary>Calls an instance method, picking the overload whose parameter count matches and whose types accept the arguments.</summary>
         internal static object Call(object o, string name, params object[] args)
         {
@@ -72,27 +63,14 @@ namespace Mods.BattletechUCU.Coop.Patches
             return CallStatic(obj, "Instantiate", original, parent);
         }
 
-        /// <summary>A Unity object that exists and hasn't been destroyed (Unity's own == null).</summary>
-        internal static bool Alive(object o) => o != null && !o.Equals(null);
-
         static readonly System.Reflection.PropertyInfo CurtainVisible = HarmonyLib.AccessTools.Property(HarmonyLib.AccessTools.TypeByName("BattleTech.UI.LoadingCurtain"), "IsVisible");
 
         /// <summary>The game's loading screen is up (LoadingCurtain.IsVisible, a Unity type: by name).</summary>
         internal static bool LoadingCurtainUp()
         {
             try { return CurtainVisible != null && (bool)CurtainVisible.GetValue(null, null); }
-            catch { return false; }
+            catch (System.Reflection.TargetInvocationException e) { Log.ErrorOnce("could not read the loading screen's state; PLAYERS treats it as down", e.InnerException); return false; }
         }
 
-        /// <summary>Replaces a button's click event with a new one that runs onClick.</summary>
-        internal static void OnClick(object button, Action onClick)
-        {
-            FieldInfo f = AccessTools.Field(button.GetType(), "OnClicked");
-            object unityEvent = Activator.CreateInstance(f.FieldType);
-            f.SetValue(button, unityEvent);
-            MethodInfo add = f.FieldType.GetMethod("AddListener");
-            Type actionType = add.GetParameters()[0].ParameterType; // UnityEngine.Events.UnityAction
-            add.Invoke(unityEvent, new object[] { Delegate.CreateDelegate(actionType, onClick, typeof(Action).GetMethod("Invoke")) });
-        }
     }
 }

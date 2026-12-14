@@ -174,7 +174,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 foreach (var sess in sessions) if (sess != null && sess.PlayerID == me) return true;
                 return false;
             }
-            catch { return false; }
+            catch (Exception e) { Log.ErrorOnce("could not read UCU's server sessions; the contract waits for the host's session", e); return false; }
         }
     }
 }

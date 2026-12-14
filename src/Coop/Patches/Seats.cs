@@ -19,10 +19,6 @@ namespace Mods.BattletechUCU.Coop.Patches
     {
         internal static readonly CoopRules.SeatBook Book = new CoopRules.SeatBook();
 
-        static readonly System.Reflection.PropertyInfo HostIdProp = HarmonyLib.AccessTools.Property(typeof(CampaignSessionHost), "CMP11HostId");
-
-        /// <summary>The id UCU's session uses for the host (CampaignSessionHost.CMP11HostId, internal: read by name).</summary>
-        internal static string HostSessionId(CampaignSessionHost host) => host == null ? null : HostIdProp?.GetValue(host, null) as string;
         static string _lastSent;
 
         /// <summary>Host: seat whoever is connected now (or the pretend players when alone); tells the guests when it changed.</summary>
@@ -59,32 +55,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 : HostRefs.Clients(host).Select(c => c?.PlayerID).Where(id => !string.IsNullOrEmpty(id) && id != CoopMenu.LocalId).Distinct().ToList();
         }
 
-        static readonly System.Reflection.MethodInfo HandOffInProgressMethod =
-            HarmonyLib.AccessTools.Method(typeof(CampaignSessionHost), "HandOffInProgress");
-
-        /// <summary>
-        /// Host, in battle: the players connected and in the battle now, without those UCU is still bringing in (a mid-battle
-        /// join or rejoin, queued or loading: CampaignSessionHost.HandOffInProgress). UCU gives a rejoiner their Mechs itself
-        /// when they arrive (RestoreRejoinSlots); handing one over earlier deadlocks the battle (played 2026-12-12: the next
-        /// Mech was the loading player's, so no turn could end and UCU's rejoin, which waits for a turn to end, never came).
-        /// </summary>
-        internal static List<string> InBattleIds()
-        {
-            CampaignSessionHost host = CampaignSessionHost.Active;
-            if (host == null) return new List<string>();
-            var ids = new List<string>();
-            foreach (var c in HostRefs.Clients(host))
-            {
-                string id = c?.PlayerID;
-                if (string.IsNullOrEmpty(id) || id == CoopMenu.LocalId || ids.Contains(id)) continue;
-                bool arriving = false;
-                try { arriving = HandOffInProgressMethod != null && (bool)HandOffInProgressMethod.Invoke(host, new object[] { c }); }
-                catch { }
-                if (!arriving) ids.Add(id);
-            }
-            return ids;
-        }
-
         /// <summary>
         /// Host, PLAYERS: put a friend in seat 2-4 (swapping with whoever is connected there). They take that
         /// seat's colour and Mechs at once: the lance screen re-applies the plan every push, and in battle BattleSeats
@@ -111,13 +81,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             bool hosting = CampaignSessionHost.Active != null;
             if (hosting ? id == CoopMenu.LocalId : id == CoopMenu.KnownHostId) return 1;
             return Book.SeatOf(id);
-        }
-
-        /// <summary>The player id in seat n (1-4), or null.</summary>
-        internal static string IdOf(int number)
-        {
-            if (number == 1) return CampaignSessionHost.Active != null || !CampaignPermissions.IsClient ? CoopMenu.LocalId : CoopMenu.KnownHostId;
-            return Book.All().Where(kv => kv.Value == number).Select(kv => kv.Key).FirstOrDefault();
         }
 
         static string Describe() =>

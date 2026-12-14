@@ -198,15 +198,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             Box(new Rect(r.xMax - w, r.y, w, r.height), c);
         }
 
-        /// <summary>The bracket corners the game's panels have.</summary>
-        internal static void Corners(Rect r, float len, float w)
-        {
-            foreach (var p in new[] { new Vector2(r.x, r.y), new Vector2(r.xMax - len, r.y), new Vector2(r.x, r.yMax - w), new Vector2(r.xMax - len, r.yMax - w) })
-                Box(new Rect(p.x, p.y, len, w), Frame);
-            foreach (var p in new[] { new Vector2(r.x, r.y), new Vector2(r.xMax - w, r.y), new Vector2(r.x, r.yMax - len), new Vector2(r.xMax - w, r.yMax - len) })
-                Box(new Rect(p.x, p.y, w, len), Frame);
-        }
-
         /// <summary>One line of text in r. Too wide, it shrinks to fit (then ends in "…"); it never scrolls or blinks (TextScroll).</summary>
         internal static void Fit(Rect r, string text, GUIStyle style)
         {
@@ -231,16 +222,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             Outline(new Rect(r.x - 3 * s, r.y - 3 * s, r.width + 6 * s, r.height + 6 * s), enabled ? Frame : Line, Mathf.Max(1, s));
             Fit(Inside(r), text, style ?? Button);
             return enabled && GUI.Button(r, "", GUIStyle.none);
-        }
-
-        /// <summary>The game's checkbox at the right end of a row: a framed square, filled gold when on. True when the row is clicked.</summary>
-        internal static bool Check(Rect row, bool on, bool enabled)
-        {
-            float s = Scale, size = 30 * s;
-            var r = new Rect(row.xMax - size - 6 * s, row.y + (row.height - size) / 2, size, size);
-            Outline(r, enabled ? Frame : Line, 2 * s);
-            if (on) Box(new Rect(r.x + 6 * s, r.y + 6 * s, r.width - 12 * s, r.height - 12 * s), enabled ? Amber : Grey);
-            return enabled && GUI.Button(new Rect(row.x, row.y, row.width, row.height), "", GUIStyle.none);
         }
 
         /// <summary>

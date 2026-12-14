@@ -48,19 +48,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             catch (Exception e) { Log.Error("could not send the co-op hello", e); }
         }
 
-        /// <summary>Host: colours changed; tell every guest.</summary>
-        internal static void SendColours()
-        {
-            try
-            {
-                CampaignSessionHost host = CampaignSessionHost.Active;
-                if (host == null) return;
-                string payload = CoopRules.EncodeColours(CoopMenu.ChosenColours);
-                foreach (NetworkSession s in HostRefs.Clients(host)) To(s, payload);
-            }
-            catch (Exception e) { Log.Error("could not send colours", e); }
-        }
-
         static bool _toldMenu;
 
         /// <summary>Host, each frame: at the main menu with the team still connected, tell them once to stay put.</summary>

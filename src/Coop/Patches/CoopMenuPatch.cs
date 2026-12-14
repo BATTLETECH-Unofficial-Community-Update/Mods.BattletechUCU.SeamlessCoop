@@ -85,17 +85,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (CampaignPermissions.IsClient) return (id == KnownHostId ? KnownHostName : null) ?? CampaignSessionClient.NameOfPlayer(id) ?? id;
                 return UnityGameInstance.BattleTechGame?.ProfileManager?.ActiveSession?.Callsign ?? "Player 1";
             }
-            catch { return id; }
-        }
-
-        /// <summary>A player's colour: their seat's (picked, else P1 blue, P2 orange, P3 purple, P4 green), else their place in the list.</summary>
-        internal static int ColourOf(string id, int fallback)
-        {
-            if (id == null) return SeatColour(fallback + 1);
-            int seat = Seats.NumberOf(id);
-            if (seat > 0) return SeatColour(seat);
-            int index = Players().FindIndex(p => p.Id == id);
-            return CoopRules.DefaultColour(index >= 0 ? index : fallback);
+            catch (TargetInvocationException e) { Log.ErrorOnce("could not read a player's name from UCU; showing their id", e.InnerException); return id; }
         }
 
         // .v2: the palette was reordered (owner, 2026-12-12, MOD7-T60: P1 the LOG's sky blue, P2 its orange, P3 purple,
@@ -121,27 +111,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (picked != null && picked.Count > 0) Colours = picked;
             }
             catch (Exception e) { Log.Error("could not read the seat colours; the defaults stay", e); }
-        }
-
-        /// <summary>Host: sets a seat's colour if no other seat has it; saves it, tells the guests, redraws. False if taken.</summary>
-        internal static bool SetSeatColour(int seat, int colour, string who)
-        {
-            LoadColours();
-            if (seat < 1 || seat > LanceSplit.MaxPlayers || colour < 0 || colour >= CoopRules.ColourHex.Length) return false;
-            if (CoopRules.OtherSeatColours(Colours, seat).Contains(colour)) return false;
-            var picked = new Dictionary<string, int>(Colours, StringComparer.Ordinal) { [CoopRules.SeatColourKey(seat)] = colour };
-            Colours = picked;
-            try
-            {
-                string all = CoopRules.EncodeColours(picked);
-                UnityEngine.PlayerPrefs.SetString(ColourPrefs, all.Substring(all.IndexOf("v1|", StringComparison.Ordinal) + 3));
-                UnityEngine.PlayerPrefs.Save();
-            }
-            catch (Exception e) { Log.Error("could not keep the seat colours", e); }
-            Log.Info("P" + seat + " colour: " + CoopRules.ColourNames[colour] + " (" + who + ")");
-            CoopSync.SendColours();
-            PlayersChanged();
-            return true;
         }
 
         static GenericPopupBuilder Button(GenericPopupBuilder popup, string text, Action onPress, bool close = true)
@@ -187,8 +156,6 @@ namespace Mods.BattletechUCU.Coop.Patches
 
 
 
-        internal static int LanceSize(CombatGameState combat) => Math.Min(combat?.LocalPlayerTeam?.units.Count ?? 0, 8);
-
 
         /// <summary>Steam's in-game overlay is up (SteamUtils.IsOverlayEnabled, by reflection: the build has no Steamworks
         /// reference). Unknown counts as on, so UCU's own invite list is tried.</summary>
@@ -200,7 +167,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 var on = utils?.GetMethod("IsOverlayEnabled", BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null);
                 return on == null || (bool)on.Invoke(null, null);
             }
-            catch { return true; }
+            catch (TargetInvocationException e) { Log.Error("could not ask Steam whether its overlay is on; trying it", e.InnerException); return true; }
         }
 
         internal static void InviteFriend()
@@ -236,10 +203,6 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Log.Error("invite failed", e);
             }
         }
-
-        /// <summary>UCU 2.4.4-5B's Blocked Players window (public static MultiplayerSettingsModule.Open).</summary>
-        internal static readonly MethodInfo BlockedPlayersOpen =
-            AccessTools.Method(AccessTools.TypeByName("BattleTech.UI.MultiplayerSettingsModule"), "Open", Type.EmptyTypes);
 
         /// <summary>
         /// Host, PLAYERS: kick a friend out of the party (they may come back on a new invite), or ban them (UCU's

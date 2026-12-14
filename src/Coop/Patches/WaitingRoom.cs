@@ -30,8 +30,8 @@ namespace Mods.BattletechUCU.Coop.Patches
         static readonly FieldInfo RejoinQueue = AccessTools.Field(typeof(CampaignSessionHost), "rejoinQueue");
         static readonly FieldInfo RejoinWaiting = AccessTools.Field(typeof(CampaignSessionHost), "rejoinWaiting");
 
-        /// <summary>Friends waiting in the host's Steam lobby (names), refreshed once a second.</summary>
-        internal static List<string> Waiting = new List<string>();
+        /// <summary>Friends waiting in the host's Steam lobby (Steam id, name), refreshed once a second.</summary>
+        internal static List<KeyValuePair<ulong, string>> Waiting = new List<KeyValuePair<ulong, string>>();
 
         /// <summary>Players UCU is letting back into the battle (names).</summary>
         internal static List<string> Rejoining = new List<string>();
@@ -49,7 +49,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             if (!_lobbyBroken)
             {
                 try { Waiting = ReadLobby(); }
-                catch (Exception e) { _lobbyBroken = true; Waiting = new List<string>(); Log.Error("waiting room: could not read the Steam lobby; PLAYERS shows only who is connected", e); }
+                catch (Exception e) { _lobbyBroken = true; Waiting = new List<KeyValuePair<ulong, string>>(); Log.Error("waiting room: could not read the Steam lobby; PLAYERS shows only who is connected", e); }
             }
             if (!_rejoinBroken)
             {
@@ -58,11 +58,27 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
-        static List<string> ReadLobby()
+        /// <summary>Host: whether this Steam id is a member of the host's Steam lobby now. The lobby is friends-only and
+        /// is entered from a Steam invite (or Join Game on the host in the friends list), so a member was invited.</summary>
+        internal static bool InHostLobby(ulong steamId)
         {
-            if (CampaignPermissions.IsClient || !SteamLobby.Enabled || HostLobby == null) return new List<string>();
+            if (steamId == 0 || CampaignPermissions.IsClient || !SteamLobby.Enabled || HostLobby == null) return false;
             var lobby = (CSteamID)HostLobby.GetValue(null);
-            if (lobby == CSteamID.Nil) return new List<string>();
+            if (lobby == CSteamID.Nil) return false;
+            lock (SteamAsyncFile.DispatchLock)
+            {
+                int n = SteamMatchmaking.GetNumLobbyMembers(lobby);
+                for (int i = 0; i < n; i++)
+                    if (SteamMatchmaking.GetLobbyMemberByIndex(lobby, i).m_SteamID == steamId) return true;
+            }
+            return false;
+        }
+
+        static List<KeyValuePair<ulong, string>> ReadLobby()
+        {
+            if (CampaignPermissions.IsClient || !SteamLobby.Enabled || HostLobby == null) return new List<KeyValuePair<ulong, string>>();
+            var lobby = (CSteamID)HostLobby.GetValue(null);
+            if (lobby == CSteamID.Nil) return new List<KeyValuePair<ulong, string>>();
             var connected = new HashSet<ulong>();
             if (CampaignSessionHost.Active != null)
                 foreach (CoopRules.SessionPlayer p in CoopMenu.Players())
@@ -79,10 +95,11 @@ namespace Mods.BattletechUCU.Coop.Patches
                     members.Add(new KeyValuePair<ulong, string>(m.m_SteamID, SteamFriends.GetFriendPersonaName(m)));
                 }
             }
-            List<string> names = CoopRules.WaitingNames(members, self, connected);
-            if (string.Join(",", names.ToArray()) != string.Join(",", Waiting.ToArray()))
-                Log.Info(names.Count == 0 ? "waiting room: nobody waiting" : "waiting room: " + string.Join(", ", names.ToArray()) + " waiting for a save to load");
-            return names;
+            List<KeyValuePair<ulong, string>> friends = CoopRules.WaitingFriends(members, self, connected);
+            string now = string.Join(", ", friends.Select(f => f.Value).ToArray());
+            if (now != string.Join(", ", Waiting.Select(f => f.Value).ToArray()))
+                Log.Info(friends.Count == 0 ? "waiting room: nobody waiting" : "waiting room: " + now + " waiting for a save to load");
+            return friends;
         }
 
         static List<string> ReadRejoins(GameInstance game)

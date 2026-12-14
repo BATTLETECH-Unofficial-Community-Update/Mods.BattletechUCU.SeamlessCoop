@@ -22,18 +22,37 @@ namespace Mods.BattletechUCU.Coop
 
         /// <summary>The friends waiting in the host's Steam lobby: every member but the host and anyone already
         /// connected, by Steam id, in lobby order, at most max (a lance has room for three friends).</summary>
-        public static List<string> WaitingNames(IEnumerable<KeyValuePair<ulong, string>> members, ulong self, ICollection<ulong> connected, int max = 3)
+        public static List<KeyValuePair<ulong, string>> WaitingFriends(IEnumerable<KeyValuePair<ulong, string>> members, ulong self, ICollection<ulong> connected, int max = 3)
         {
-            var names = new List<string>();
+            var friends = new List<KeyValuePair<ulong, string>>();
             var seen = new HashSet<ulong>();
             foreach (var m in members ?? Enumerable.Empty<KeyValuePair<ulong, string>>())
             {
                 if (m.Key == 0 || m.Key == self || (connected != null && connected.Contains(m.Key)) || !seen.Add(m.Key)) continue;
-                names.Add(string.IsNullOrEmpty(m.Value) ? m.Key.ToString() : m.Value);
-                if (names.Count >= max) break;
+                friends.Add(new KeyValuePair<ulong, string>(m.Key, string.IsNullOrEmpty(m.Value) ? m.Key.ToString() : m.Value));
+                if (friends.Count >= max) break;
             }
-            return names;
+            return friends;
         }
+
+        /// <summary>The Steam id in a join request's address ("steam:&lt;id&gt;", a Steam P2P join), or 0 (an IP address).</summary>
+        public static ulong SteamIdOfAddress(string address) =>
+            address != null && address.StartsWith("steam:", StringComparison.Ordinal) && ulong.TryParse(address.Substring(6), out ulong id) ? id : 0;
+
+        // ---- grants in PLAYERS (Sam, 2026-12-14: grants set before a friend joins, not only in a loaded save). The bits
+        // and their order are UCU's CampaignPermission and CampaignPlayerRow.Columns; Full Control sets every box, and
+        // taking it off leaves the others, as in UCU's MULTIPLAYER panel.
+        public static readonly int[] GrantBits = { 1 << 0, 1 << 1, 1 << 2, 1 << 3, 1 << 4, 1 << 5, 1 << 8, 1 << 6 };
+        public static readonly string[] GrantNames = { "MECH BAY", "STARMAP", "STORE", "ENGINEERING", "MECHWARRIORS", "CONTRACTS", "EVENTS", "FULL CONTROL" };
+        public const int FullControlBit = 1 << 6;
+
+        public static int ToggleGrant(int flags, int bit, bool on)
+        {
+            if (bit == FullControlBit && on) return GrantBits.Aggregate(flags, (all, b) => all | b);
+            return on ? flags | bit : flags & ~bit;
+        }
+
+        public static bool GrantShownOn(int flags, int bit) => (flags & bit) != 0 || (flags & FullControlBit) != 0;
 
         public static string WaitingFriendLine(string name) => name + " · waiting, joins when you load a save";
 
@@ -467,10 +486,11 @@ namespace Mods.BattletechUCU.Coop
             ". Press Continue and stay on Join Campaign; leave it to stop.";
 
 
-        /// <summary>AutoAcceptJoins: a join request is let in without asking only from a player the host admitted before
-        /// (known: UCU "always allow" or a party entry) and not banned; anyone new goes through UCU's own approval.</summary>
-        public static bool ShouldAutoAccept(bool enabled, string playerId, bool banned, bool known) =>
-            enabled && !string.IsNullOrEmpty(playerId) && !banned && known;
+        /// <summary>AutoAcceptJoins: a join request is let in without asking from a player the host invited or admitted before
+        /// (Sam, 2026-12-14: "If you invite them, they should get in without any additional approval"), unless banned;
+        /// anyone else (a Direct Address join from a stranger) goes through UCU's own approval.</summary>
+        public static bool ShouldAutoAccept(bool enabled, string playerId, bool banned, bool admitted) =>
+            enabled && !string.IsNullOrEmpty(playerId) && !banned && admitted;
 
         /// <summary>
         /// HostedBattlesAreCoop: a contract launched while hosting with nobody connected starts as a co-op battle (so a
@@ -700,7 +720,7 @@ namespace Mods.BattletechUCU.Coop
         public static string ConnectedText(string name, bool inBattle) =>
             (string.IsNullOrEmpty(name) ? "A player" : name) + " has connected." +
             (inBattle ? " They watch this battle; from the next drop the lance screen's OWNER gives them Mechs."
-                      : " The lance screen's OWNER gives them Mechs; MULTIPLAYER sets what they may do on the ship.");
+                      : " The lance screen's OWNER gives them Mechs; GRANTS in PLAYERS sets what they may do on the ship.");
 
 
         /// <summary>Guest: whether to keep retrying a Steam host who isn't hosting yet (they're still at their main menu).</summary>

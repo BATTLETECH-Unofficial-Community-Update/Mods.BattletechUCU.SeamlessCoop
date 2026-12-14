@@ -15,8 +15,9 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// the players here (P1-P4 in their colours, names, Steam ids) and, as notes, friends waiting in the main-menu lobby and
     /// who is rejoining (WaitingRoom). Under the list the host has STEAM INVITE (Steam's invite list) and YOUR ADDRESS
     /// (copies the Steam id for a friend's Direct Address); a waiting guest has STOP WAITING; each friend's row has KICK.
-    /// Who controls which lance slot is UCU's own OWNER popup on the lance screen, and what a friend may do on the ship is
-    /// UCU's MULTIPLAYER panel (PartyGrants carries those grants from save to save). The rows are rebuilt twice a second
+    /// Who controls which lance slot is UCU's own OWNER popup on the lance screen. What a friend may do on the ship is set
+    /// with GRANTS on their row, also at the main menu while they wait (Sam, 2026-12-14), or in UCU's MULTIPLAYER panel;
+    /// either way the party keeps it from save to save (Party). The rows are rebuilt twice a second
     /// (Refresh); the font is monospace (CoopLook.Mono). Any error switches it off for the session (logged).
     /// </summary>
     internal sealed class PlayersOverlay : MonoBehaviour
@@ -49,8 +50,13 @@ namespace Mods.BattletechUCU.Coop.Patches
         sealed class PlayerBlock
         {
             internal int Seat, Colour;
-            internal string Id, Header;
+            internal string Id, Header, Name;
+            internal ulong SteamId; // a friend waiting in the lobby has only this
+            internal string Key => Id ?? Party.SteamKey(SteamId);
         }
+
+        /// <summary>The row whose GRANTS are open (PlayerBlock.Key), or null.</summary>
+        string _grantsFor;
 
         List<PlayerBlock> _blocks = new List<PlayerBlock>();
         /// <summary>Lines under the players: friends waiting for a save (the waiting room), who is rejoining.</summary>
@@ -86,7 +92,6 @@ namespace Mods.BattletechUCU.Coop.Patches
             // The waiting room: friends waiting in the Steam lobby, a guest's own wait, rejoins.
             var notes = new List<string>();
             if (GuestWait.Waiting && !CampaignPermissions.IsClient) notes.Add(CoopRules.GuestWaitingLine(GuestWait.WaitingFor));
-            foreach (string w in WaitingRoom.Waiting) notes.Add(CoopRules.WaitingFriendLine(w));
             foreach (string r in WaitingRoom.Rejoining) notes.Add(CoopRules.RejoiningLine(r));
             _notes = notes;
 
@@ -103,8 +108,10 @@ namespace Mods.BattletechUCU.Coop.Patches
                     Host = kv.Key == 1,
                     You = p.Id == me,
                 };
-                return new PlayerBlock { Seat = kv.Key, Id = p.Id, Colour = CoopRules.DefaultColour(info.Colour), Header = CoopRules.PartyHeader(info) };
+                return new PlayerBlock { Seat = kv.Key, Id = p.Id, Name = p.Name, Colour = CoopRules.DefaultColour(info.Colour), Header = CoopRules.PartyHeader(info) };
             }).ToList();
+            foreach (var w in WaitingRoom.Waiting) // friends waiting for a save: no seat yet
+                _blocks.Add(new PlayerBlock { SteamId = w.Key, Name = w.Value, Header = CoopRules.WaitingFriendLine(w.Value) });
         }
 
         // ------------------------------------------------------------------ drawing PLAYERS
@@ -147,20 +154,41 @@ namespace Mods.BattletechUCU.Coop.Patches
             bool inviteRow = canInvite || canShare || guestWaiting;
             var list = new Rect(area.x, area.y, area.width, Mathf.Max(0, area.height - (inviteRow ? buttonH + gap + padY : 0)));
             float kickW = _button.CalcSize(new GUIContent("KICK")).x + 12;
+            float grantsW = _button.CalcSize(new GUIContent("GRANTS")).x + 12;
+            bool grants = host && !guestWaiting && !CampaignPermissions.IsClient;
 
             if (e.type == EventType.ScrollWheel && list.Contains(e.mousePosition)) { _scroll = Mathf.Max(0, _scroll + e.delta.y * rowH); e.Use(); }
 
             float y = list.y + padY - _scroll, totalTop = y;
             string kick = null;
             GUI.BeginGroup(list);
+            PlayerBlock grantFor = null;
+            int grantFlags = 0;
             foreach (PlayerBlock b in _blocks)
             {
                 var line = new Rect(padX, y - list.y, list.width - 2 * padX, rowH);
-                float x = padX + CoopLook.Badge(line, padX, b.Colour, _style);
+                bool waiting = b.Id == null;
+                float x = waiting ? padX : padX + CoopLook.Badge(line, padX, b.Colour, _style);
                 bool kickable = host && b.Seat >= 2 && CampaignSessionHost.Active != null;
-                GUI.Label(new Rect(x, line.y, line.width - x - (kickable ? kickW + 4 : 0), rowH), b.Header, _style);
+                bool grantable = grants && (waiting || b.Seat >= 2);
+                float right = (kickable ? kickW + 4 : 0) + (grantable ? grantsW + 4 : 0);
+                GUI.Label(new Rect(x, line.y, line.width - x - right, rowH), waiting ? "<color=#9DA6AE>" + b.Header + "</color>" : b.Header, _style);
                 if (kickable && CoopLook.Btn(new Rect(line.xMax - kickW, line.y, kickW, rowH), "KICK", true, true, _button)) kick = b.Id;
+                bool open = grantable && _grantsFor == b.Key;
+                if (grantable && CoopLook.Btn(new Rect(line.xMax - right, line.y, grantsW, rowH), "GRANTS", true, open, _button)) _grantsFor = open ? null : b.Key;
                 y += rowH + gap;
+                if (!open) continue;
+                // UCU's grant columns, four to a line; a friend with none plays the battle map only.
+                int flags = CurrentGrant(b);
+                int perLine = 4, lines = (CoopRules.GrantBits.Length + perLine - 1) / perLine;
+                float cw = (line.width - x - (perLine - 1) * gap) / perLine;
+                for (int i = 0; i < CoopRules.GrantBits.Length; i++)
+                {
+                    var cell = new Rect(x + (i % perLine) * (cw + gap), y - list.y + (i / perLine) * (rowH + gap), cw, rowH);
+                    bool on = CoopRules.GrantShownOn(flags, CoopRules.GrantBits[i]);
+                    if (CoopLook.Btn(cell, CoopRules.GrantNames[i], true, on, _button)) { grantFor = b; grantFlags = CoopRules.ToggleGrant(flags, CoopRules.GrantBits[i], !on); }
+                }
+                y += lines * (rowH + gap);
             }
             foreach (string note in _notes)
             {
@@ -185,6 +213,23 @@ namespace Mods.BattletechUCU.Coop.Patches
                 if (canShare && CoopLook.Btn(new Rect(bx, row.y, bw, buttonH), Time.unscaledTime < _copiedUntil ? "COPIED" : "YOUR ADDRESS", true, false, _button)) CopyAddress();
             }
             if (kick != null && CoopMenu.Kick(kick, false)) _refreshAt = 0;
+            if (grantFor != null)
+            {
+                Party.SetGrant(grantFor.Id, grantFor.SteamId, (CampaignPermission)grantFlags, grantFor.Name);
+                Log.Info("GRANTS: " + grantFor.Name + " now " + (CampaignPermission)grantFlags);
+            }
+        }
+
+        /// <summary>A connected friend's grant is UCU's for this campaign; a waiting friend's is the party's.</summary>
+        static int CurrentGrant(PlayerBlock b)
+        {
+            CampaignSessionHost host = CampaignSessionHost.Active;
+            if (b.Id != null && host != null)
+            {
+                Dictionary<string, CampaignPermission> now = PartyGrantRecordPatch.PermissionsRef(host);
+                return now != null && now.TryGetValue(b.Id, out CampaignPermission f) ? (int)f : 0;
+            }
+            return Party.TryGrant(b.Key, out CampaignPermission g) ? (int)g : 0;
         }
 
         float _copiedUntil;

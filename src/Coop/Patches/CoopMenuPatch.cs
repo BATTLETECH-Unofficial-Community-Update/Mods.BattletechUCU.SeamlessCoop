@@ -398,7 +398,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 CampaignSidecar sidecar = Player2Seat.SidecarRef(__instance);
-                if (!CoopRules.ShouldAutoAccept(CoopCore.Settings.AutoAcceptJoins, pending.PlayerID, sidecar != null && sidecar.Banned(pending.PlayerID), Party.Known(__instance, pending.PlayerID))) return;
+                if (!CoopRules.ShouldAutoAccept(CoopCore.Settings.AutoAcceptJoins, pending.PlayerID, sidecar != null && sidecar.Banned(pending.PlayerID), Party.Admitted(__instance, pending))) return;
                 IGameServer server = Player2Seat.ServerRef(__instance);
                 if (server?.JoinGate == null) return;
                 server.JoinGate.Accept(pending.PlayerID);

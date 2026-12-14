@@ -28,17 +28,17 @@ public class HostingRulesTests
     [Test] public void NoContractIsHostedWithoutAParty() => Assert.That(CoopRules.ShouldHostBeforeContract(true, false, true, false, false), Is.False);
     [Test] public void NotWithAutoHostOff() => Assert.That(CoopRules.ShouldHostBeforeContract(false, true, true, false, false), Is.False);
 
-    [Test] public void AFriendTheHostAdmittedBeforeIsLetIn() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false, known: true));
-    [Test] public void SomeoneNewGoesThroughUcusApproval() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false, known: false), Is.False);
-    [Test] public void ABannedPlayerIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: true, known: true), Is.False);
-    [Test] public void OffTheHostApprovesInMultiplayer() => Assert.That(CoopRules.ShouldAutoAccept(false, "F", banned: false, known: true), Is.False);
-    [Test] public void ARequestWithoutAnIdIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "", banned: false, known: true), Is.False);
+    [Test] public void AFriendTheHostInvitedOrAdmittedIsLetIn() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false, admitted: true));
+    [Test] public void SomeoneNotInvitedGoesThroughUcusApproval() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: false, admitted: false), Is.False);
+    [Test] public void ABannedPlayerIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "F", banned: true, admitted: true), Is.False);
+    [Test] public void OffTheHostApprovesInMultiplayer() => Assert.That(CoopRules.ShouldAutoAccept(false, "F", banned: false, admitted: true), Is.False);
+    [Test] public void ARequestWithoutAnIdIsNot() => Assert.That(CoopRules.ShouldAutoAccept(true, "", banned: false, admitted: true), Is.False);
 
 
     [Test]
     public void TheHostIsToldWhoConnected()
     {
-        Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: false), Does.StartWith("GunGreenEyes has connected.").And.Contain("OWNER").And.Contain("MULTIPLAYER"));
+        Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: false), Does.StartWith("GunGreenEyes has connected.").And.Contain("OWNER").And.Contain("GRANTS"));
         Assert.That(CoopRules.ConnectedText("GunGreenEyes", inBattle: true), Does.Contain("watch this battle"));
         Assert.That(CoopRules.ConnectedText(null, false), Does.StartWith("A player has connected."));
     }

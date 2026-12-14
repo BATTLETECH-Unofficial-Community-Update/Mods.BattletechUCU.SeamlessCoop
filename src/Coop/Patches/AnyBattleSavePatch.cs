@@ -212,7 +212,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             try
             {
                 if (pending == null || !Player2Seat.IsOpen(__instance) || !__instance.IsContractRosterMember(pending.PlayerID)) return;
-                if (__instance.IsBanned(pending.PlayerID) || !Party.Known(__instance, pending.PlayerID)) return; // someone new: UCU's own approval
+                if (__instance.IsBanned(pending.PlayerID) || !Party.Admitted(__instance, pending)) return; // not invited: UCU's own approval
                 IGameServer server = Player2Seat.ServerRef(__instance);
                 if (server?.JoinGate == null) return;
                 server.JoinGate.Accept(pending.PlayerID);

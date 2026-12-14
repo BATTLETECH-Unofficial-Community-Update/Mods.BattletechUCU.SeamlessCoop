@@ -21,13 +21,16 @@ namespace Mods.BattletechUCU.Coop.Patches
     /// loading a save, starting a contract or loading a battle save hosts by itself (AutoHost, HostedBattlePatch,
     /// AnyBattleSavePatch). A player who never forms one never hosts, so nothing changes for single-player play.
     ///
-    /// Grants live with the party. Each grant the host gives in UCU's MULTIPLAYER panel (CampaignSessionHost.SetPermissions,
-    /// which also writes UCU's per-campaign file) is written here too, by UCU player id; when that player connects in any
-    /// campaign, that grant is applied through the same SetPermissions. A player the host never admitted has no entry and
-    /// keeps UCU's default (no permissions). An entry also means the host admitted that player once, so their later join
-    /// requests are accepted without asking (Known); anyone new goes through UCU's own join approval.
+    /// Grants live with the party. Each grant the host gives, in PLAYERS (GRANTS, also at the main menu for a friend still
+    /// waiting; Sam, 2026-12-14) or in UCU's MULTIPLAYER panel (CampaignSessionHost.SetPermissions, which also writes UCU's
+    /// per-campaign file), is written here too, by Steam id where Steam knows the player ("steam:<id>"), else by UCU player
+    /// id; when that player connects in any campaign, that grant is applied through the same SetPermissions. A player with
+    /// no entry keeps UCU's default (no permissions).
+    /// Joins (Sam, 2026-12-14: "If you invite them, they should get in without any additional approval"): a player the
+    /// host invited (a member of the host's friends-only Steam lobby) or admitted before (an entry here, or UCU "always
+    /// allow") is accepted without asking (Admitted); anyone else goes through UCU's own join approval.
     /// The file is the host's, outside the mod folder so an update keeps it: persistentDataPath\SeamlessCoop\party.tsv
-    /// (player id, flags, handle per line).
+    /// (key, flags, handle per line).
     /// </summary>
     internal static class Party
     {
@@ -64,32 +67,53 @@ namespace Mods.BattletechUCU.Coop.Patches
             }
         }
 
-        /// <summary>The host admitted this player before (UCU "always allow", or a party entry).</summary>
-        internal static bool Known(CampaignSessionHost host, string playerId)
+        internal static string SteamKey(ulong steamId) => "steam:" + steamId;
+
+        /// <summary>The key a connected player's grant is kept under: their Steam id when Steam knows it, else UCU's id.</summary>
+        internal static string KeyOf(string playerId) => ulong.TryParse(SteamIds.Of(playerId), out ulong sid) && sid != 0 ? SteamKey(sid) : playerId;
+
+        /// <summary>A join request the host need not answer: the player was invited (in the host's Steam lobby) or admitted
+        /// before (a party entry, or UCU "always allow").</summary>
+        internal static bool Admitted(CampaignSessionHost host, CampaignJoinGate.PendingJoin pending)
         {
-            if (string.IsNullOrEmpty(playerId)) return false;
-            if (Grants.ContainsKey(playerId)) return true;
+            if (string.IsNullOrEmpty(pending?.PlayerID)) return false;
+            ulong sid = CoopRules.SteamIdOfAddress(pending.Address);
+            if (Grants.ContainsKey(pending.PlayerID) || (sid != 0 && (Grants.ContainsKey(SteamKey(sid)) || WaitingRoom.InHostLobby(sid)))) return true;
             CampaignSidecar sidecar = host == null ? null : Player2Seat.SidecarRef(host);
-            return sidecar != null && sidecar.AlwaysAllow(playerId);
+            return sidecar != null && sidecar.AlwaysAllow(pending.PlayerID);
         }
 
-        internal static bool TryGrant(string playerId, out CampaignPermission flags)
+        /// <summary>The party's grant under this key (PLAYERS shows it for a friend not connected yet).</summary>
+        internal static bool TryGrant(string key, out CampaignPermission flags)
         {
-            bool found = Grants.TryGetValue(playerId ?? "", out var g);
+            bool found = Grants.TryGetValue(key ?? "", out var g);
             flags = found ? (CampaignPermission)g.flags : CampaignPermission.None;
             return found;
         }
 
-        internal static void Record(string playerId, CampaignPermission flags, string handle)
+        /// <summary>A connected player's party grant: by Steam id first, then by UCU's id.</summary>
+        internal static bool TryGrantFor(string playerId, out CampaignPermission flags) =>
+            TryGrant(KeyOf(playerId), out flags) || TryGrant(playerId, out flags);
+
+        /// <summary>PLAYERS' GRANTS: a connected player gets it now through UCU (which records it here, PartyGrantRecordPatch);
+        /// a friend still waiting gets it on connecting (PartyGrantApplyPatch).</summary>
+        internal static void SetGrant(string playerId, ulong steamId, CampaignPermission flags, string handle)
         {
-            if (string.IsNullOrEmpty(playerId)) return;
-            if (Grants.TryGetValue(playerId, out var had) && had.flags == (int)flags && (string.IsNullOrEmpty(handle) || had.handle == handle)) return;
-            Grants[playerId] = ((int)flags, string.IsNullOrEmpty(handle) ? had.handle ?? "" : handle.Replace('\t', ' ').Replace('\n', ' '));
+            CampaignSessionHost host = CampaignSessionHost.Active;
+            if (host != null && !string.IsNullOrEmpty(playerId)) host.SetPermissions(playerId, flags);
+            else if (steamId != 0) Record(SteamKey(steamId), flags, handle);
+        }
+
+        internal static void Record(string key, CampaignPermission flags, string handle)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            if (Grants.TryGetValue(key, out var had) && had.flags == (int)flags && (string.IsNullOrEmpty(handle) || had.handle == handle)) return;
+            Grants[key] = ((int)flags, string.IsNullOrEmpty(handle) ? had.handle ?? "" : handle.Replace('\t', ' ').Replace('\n', ' '));
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
                 File.WriteAllLines(FilePath, Grants.Select(kv => kv.Key + "\t" + kv.Value.flags + "\t" + kv.Value.handle).ToArray());
-                Log.Info("party grant for " + playerId + ": " + flags);
+                Log.Info("party grant for " + key + ": " + flags);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -98,7 +122,7 @@ namespace Mods.BattletechUCU.Coop.Patches
         }
     }
 
-    /// <summary>Every grant the host gives (UCU's MULTIPLAYER panel) is the party's too.</summary>
+    /// <summary>Every grant the host gives (PLAYERS' GRANTS or UCU's MULTIPLAYER panel) is the party's too.</summary>
     [HarmonyPatch(typeof(CampaignSessionHost), nameof(CampaignSessionHost.SetPermissions))]
     internal static class PartyGrantRecordPatch
     {
@@ -111,7 +135,7 @@ namespace Mods.BattletechUCU.Coop.Patches
             {
                 Dictionary<string, CampaignPermission> permissions = PermissionsRef(__instance);
                 if (permissions == null || string.IsNullOrEmpty(playerId) || !permissions.TryGetValue(playerId, out CampaignPermission now)) return; // UCU refused it
-                Party.Record(playerId, now, CoopMenu.NameOf(playerId));
+                Party.Record(Party.KeyOf(playerId), now, CoopMenu.NameOf(playerId));
             }
             catch (Exception e) { Log.Error("could not keep the grant for the party", e); }
         }
@@ -132,7 +156,7 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Party.GuestConnected();
                 Dictionary<string, CampaignPermission> permissions = PartyGrantRecordPatch.PermissionsRef(host);
                 if (permissions == null || !permissions.TryGetValue(id, out CampaignPermission current)) return; // UCU didn't take them
-                if (!Party.TryGrant(id, out CampaignPermission grant)) { Party.Record(id, current, CoopMenu.NameOf(id)); return; }
+                if (!Party.TryGrantFor(id, out CampaignPermission grant)) { Party.Record(Party.KeyOf(id), current, CoopMenu.NameOf(id)); return; }
                 if (grant == current) return;
                 host.SetPermissions(id, grant);
                 Log.Info("party grant applied to " + id + ": " + grant + " (this campaign had " + current + ")");

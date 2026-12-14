@@ -1,7 +1,7 @@
 {
   "Name": "Mods.BattletechUCU.SeamlessCoop",
   "Enabled": true,
-  "Version": "2.4.7-5B",
+  "Version": "2.4.8-5B",
   "Description": "Campaign and Career co-op for up to four players on BATTLETECH UCU. Invite friends with Steam's Invite to Game; they join and rejoin any time, on the ship, the lance screen or mid-battle. The host picks which player controls each lance slot M1-M4 (COOP > MECHS, or drag a slot in the SKULL MENU's PLAYERS); everyone has every ship screen; everyone readies up and the host deploys. Co-op saves are the game's own saves. The SKULL MENU (the Atlas head) holds the battle log with chat on ENTER, the players, the manual and settings. Skirmish is left as UCU has it.",
   "Author": "mindattic",
   "Website": "https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop",

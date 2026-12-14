@@ -604,6 +604,21 @@ namespace Mods.BattletechUCU.Coop
         }
 
 
+        public enum ShipReturn { Wait, Send, Drop }
+
+        /// <summary>
+        /// The host left a battle without its result (Esc > LOAD of a ship save): UCU sends friends home to the ship only
+        /// after a mission's result (cmp8|return), so they stayed on the battle screen with the ship applied under it
+        /// (played 2026-12-13, MOD7-T63). Once the host is on the ship, send UCU's own return; a battle loaded instead
+        /// (another battle save, RESTART MISSION) brings them along by UCU's rejoin, so nothing is sent; no session, nothing.
+        /// </summary>
+        public static ShipReturn GuestsHomeAfterUnresolvedBattle(bool hosting, bool inBattle, bool shipReady, int friends)
+        {
+            if (!hosting || inBattle) return ShipReturn.Drop;
+            if (!shipReady) return ShipReturn.Wait;
+            return friends > 0 ? ShipReturn.Send : ShipReturn.Drop;
+        }
+
         /// <summary>
         /// The host loaded another save with a friend connected (the session survives loads): send the friend the new
         /// campaign once it is up on the ship. Not for the first campaign the session saw, not while loading or moving.

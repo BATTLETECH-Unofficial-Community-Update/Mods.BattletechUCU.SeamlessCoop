@@ -3,6 +3,7 @@ using System.Reflection;
 using BattleTech;
 using BattleTech.Network;
 using BattleTech.Network.Client;
+using BattleTech.Network.Server;
 using BattleTech.Save;
 using HarmonyLib;
 
@@ -42,6 +43,46 @@ namespace Mods.BattletechUCU.Coop.Patches
                 Log.Error("could not reload the host's other campaign; UCU applies it as usual", e);
                 return true;
             }
+        }
+    }
+
+    /// <summary>
+    /// The host leaves a battle by loading a ship save (Esc > LOAD): the friends follow to the ship. UCU sends its
+    /// return (cmp8|return, CampaignSessionClient.ReturnToArgo) only after a mission's result (NotifyContractResolved /
+    /// NotifyArgoHeld set returnPending); a battle ended unresolved (NotifyCombatEnded(false)) left the friends on the
+    /// battle screen with the ship snapshot applied under it (played 2026-12-13, MOD7-T63). Once the host's ship is up,
+    /// set UCU's own returnPending and mark the campaign dirty: the next snapshot carries the return (CoopRules.GuestsHomeAfterUnresolvedBattle).
+    /// </summary>
+    [HarmonyPatch(typeof(CampaignSessionHost), nameof(CampaignSessionHost.NotifyCombatEnded))]
+    internal static class GuestsFollowHostOutOfBattlePatch
+    {
+        static readonly AccessTools.FieldRef<CampaignSessionHost, bool> ReturnPending =
+            AccessTools.FieldRefAccess<CampaignSessionHost, bool>("returnPending");
+        static bool _pending;
+
+        static void Postfix(bool resolvePending)
+        {
+            if (resolvePending || CampaignSessionHost.Active == null) return;
+            _pending = true;
+            Log.Info("battle left without a result: the friends follow to the ship once it is up");
+        }
+
+        /// <summary>Every frame (Invite.Tick).</summary>
+        internal static void Tick(GameInstance game)
+        {
+            if (!_pending) return;
+            CampaignSessionHost host = CampaignSessionHost.Active;
+            SimGameState sim = game.Simulation;
+            switch (CoopRules.GuestsHomeAfterUnresolvedBattle(host != null, game.Combat != null, sim != null && sim.UXAttached,
+                        host == null ? 0 : FixedLanceSplitPatch.ClientCount(host)))
+            {
+                case CoopRules.ShipReturn.Wait: return;
+                case CoopRules.ShipReturn.Drop: _pending = false; return;
+            }
+            _pending = false;
+            ReturnPending(host) = true;
+            host.MarkDirty();
+            Log.Info("on the ship: sending the friends UCU's return to the ship");
         }
     }
 

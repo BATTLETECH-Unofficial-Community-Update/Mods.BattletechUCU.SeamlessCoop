@@ -106,7 +106,7 @@ public class PatchTargetTests
             // v2.4.3-5B: Win Mission pays the maximum; Player 2 watches conversations
             "MaxRewardsPatch", "GuestConversationClickPatch", "GuestConversationChoicePatch",
             // four players: the team follows the host to another campaign or to Career
-            "FollowHostToOtherCampaignPatch",
+            "FollowHostToOtherCampaignPatch", "GuestsFollowHostOutOfBattlePatch",
             // from v6 (merged): crew chats to the guests, notices of what the others changed
             "CrewChatMirrorPatch", "PartnerRequestPatch", "OwnRequestPatch",
             // v2.4.3-5B: UCU's co-op battle-load fixes installed at the main menu (a co-op battle-save load hung)

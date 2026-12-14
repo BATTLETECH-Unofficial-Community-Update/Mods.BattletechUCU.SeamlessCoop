@@ -33,28 +33,50 @@ namespace Mods.BattletechUCU.Coop.Patches
 
         internal static void OnConnected(string name) { CoopMenu.PlayersChanged(); Connected.Enqueue(name); }
 
+        /// <summary>
+        /// What runs every frame, each on its own: one that throws is stopped for the session and logged, and the rest go
+        /// on (MOD7-T63). Before, any throw stopped all of them, hosting, hand-overs and the held mission-start launch
+        /// (HostBeforeRestartedContractPatch) included, which would leave the loading screen up for good.
+        /// </summary>
+        static readonly (string name, Action<GameInstance> run)[] Steps =
+        {
+            ("main menu lobby", MainMenuLobby),
+            ("waiting room", WaitingRoom.Tick),
+            ("held contract launch", g => HostBeforeRestartedContractPatch.Tick()),
+            ("auto-host", g => { if (g.Simulation != null && g.Combat == null) AutoHost.Tick(g.Simulation); }),
+            ("guests home after a load", GuestsFollowHostOutOfBattlePatch.Tick),
+            ("guest wait", g => GuestWait.Tick()),
+            ("join from game", JoinFromGame.Tick),
+            ("players overlay", g => PlayersOverlay.Ensure()),
+            ("host menu sync", CoopSync.TickHostMenu),
+            ("seat plan", g => Seats.TickCountPlan()),
+            ("battle seats", BattleSeats.Tick),
+            ("kill on hit", g => KillOnHit.Tick(g.Combat)),
+            ("restock ammo", g => RestockAmmo.Tick(g.Combat)),
+            ("connected notices", g => { while (Connected.TryDequeue(out string name)) Announce(g, CoopRules.ConnectedText(name, g.Combat != null)); }),
+            ("leavers", WatchLeavers),
+            ("co-op notices", g => { while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice); }),
+            ("partner changes", PartnerChanges.Tick),
+            ("manual", g => CoopManual.TickMainMenu()),
+            ("chat", g => BattleLog.Chat.Tick()),
+            ("log window", g => BattleLog.LogWindow.Ensure()),
+        };
+
+        static readonly bool[] Stopped = new bool[Steps.Length];
+
         /// <summary>Every frame, on the main thread (GameInstance.Update).</summary>
         internal static void Tick(GameInstance game)
         {
-            MainMenuLobby(game);
-            WaitingRoom.Tick(game);
-            HostBeforeRestartedContractPatch.Tick();
-            if (game.Simulation != null && game.Combat == null) AutoHost.Tick(game.Simulation);
-            GuestWait.Tick();
-            JoinFromGame.Tick(game);
-            PlayersOverlay.Ensure();
-            CoopSync.TickHostMenu(game);
-            Seats.TickCountPlan();
-            BattleSeats.Tick(game);
-            KillOnHit.Tick(game.Combat);
-            RestockAmmo.Tick(game.Combat);
-            while (Connected.TryDequeue(out string name)) Announce(game, CoopRules.ConnectedText(name, game.Combat != null));
-            WatchLeavers(game);
-            while (CoopSync.Notices.TryDequeue(out string notice)) CoopHelp.Show("CO-OP", notice);
-            PartnerChanges.Tick(game);
-            CoopManual.TickMainMenu();
-            BattleLog.Chat.Tick();
-            BattleLog.LogWindow.Ensure();
+            for (int i = 0; i < Steps.Length; i++)
+            {
+                if (Stopped[i]) continue;
+                try { Steps[i].run(game); }
+                catch (Exception e)
+                {
+                    Stopped[i] = true;
+                    Log.Error("co-op " + Steps[i].name + " failed; stopped it for this session, the rest of co-op goes on", e);
+                }
+            }
         }
 
         static HashSet<string> _here = new HashSet<string>();
@@ -117,13 +139,9 @@ namespace Mods.BattletechUCU.Coop.Patches
     [HarmonyPatch(typeof(GameInstance), nameof(GameInstance.Update))]
     internal static class InviteTickPatch
     {
-        static bool _failed;
-
         static void Postfix(GameInstance __instance)
         {
-            if (_failed) return;
-            try { Invite.Tick(__instance); }
-            catch (Exception e) { _failed = true; Log.Error("invite/host check failed; stopped (UCU's own MULTIPLAYER panel still works)", e); }
+            if (__instance != null) Invite.Tick(__instance); // each step catches its own failure
         }
     }
 

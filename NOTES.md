@@ -235,3 +235,12 @@ Owner: "all that really matters is that 4 Mechs make it to the save game, all pl
 - `WaitingRoom.InviteByName(name)`: host, `SteamMatchmaking.InviteUserToLobby` on the host lobby for the immediate friend
   with that persona name. The AutoPlay bridge's `battletech.InviteFriend(name)` calls it (the Steam overlay can't be
   scripted). Test tooling, nothing on screen.
+- Leaving a battle by LOAD (MOD7-T63, played 2026-12-13): the host's Esc > LOAD of a ship save from a co-op battle ends
+  it through `CampaignSessionHost.NotifyCombatEnded(false)` ("combat-ended-unresolved"), which never sets UCU's
+  `returnPending`; only `NotifyContractResolved` / `NotifyArgoHeld` do. The guest applied the ship snapshot
+  (`applied ... travel=ux-detached`) and stayed on the battle screen. `GuestsFollowHostOutOfBattlePatch` (postfix
+  `NotifyCombatEnded`) sets `returnPending` and `MarkDirty()` once the host's ship is up
+  (`CoopRules.GuestsHomeAfterUnresolvedBattle`), so the next snapshot carries `cmp8|return|` and the guest runs
+  `ReturnToArgo` (verified: return-requested, return-unload, return-attach, both on the ship, then travelled together).
+- `Invite.Tick` runs each per-frame step on its own (MOD7-T63): a step that throws is stopped and logged, the rest go on
+  (before, one throw stopped all of them, the held mission-start launch included).

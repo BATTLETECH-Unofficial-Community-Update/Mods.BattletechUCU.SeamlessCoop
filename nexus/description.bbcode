@@ -1,62 +1,53 @@
 [size=5][b]BattletechUCU SeamlessCoop[/b][/size]
 
-[b]Campaign, Career and Skirmish co-op for up to four players[/b], played with the game's own saves. The host starts the game, up to three friends join from Steam, and the team stays together through every load, mission and trip to the main menu.
+[b]Campaign and Career co-op for up to four players[/b], on UCU's own multiplayer and the game's own saves. The host loads a save, up to three friends join from Steam, each controls the lance slots the host gives them, and the team stays together through every load, mission and trip to the main menu. Skirmish is left exactly as UCU has it.
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*][b]BATTLETECH[/b] (Steam or GOG) with [b]BATTLETECH UCU 2.4.6-5B[/b] (the Unofficial Community Update), installed with [b]Mod support[/b] ticked. UCU brings ModTek, which loads this mod.
-[*]The version of this mod is the UCU release it was built and checked for. After a UCU update, use the matching version of this mod.
-[*][b]Every player installs the same BattletechUCU mods at the same version.[/b] When a friend joins, their game compares its mods (and imported Mechs and their model folders) with the host's and names every difference in a popup.
+[*][b]BATTLETECH[/b] with [b]BATTLETECH UCU 2.4.8-5B[/b] (the Unofficial Community Update), installed with [b]Mod support[/b] ticked. UCU brings ModTek, which loads this mod. On the launcher's [b]Mod pack[/b] step choose [b]No mod pack: play UCU as it is[/b]; nothing there needs setting for this mod.
+[*][b]Every player has the same Mods folder:[/b] the same mods at the same version, and the same mods that add Mechs, gear or hardpoints (such as the CAB model packs). Otherwise UCU refuses the join with "WRONG GAME VERSION OR CONTENT".
 [*]Steam: friends join through Steam's [b]Invite to Game[/b].
 [/list]
 
 [size=4][b]Install[/b][/size]
 [list=1]
 [*]Close the game.
-[*]Unzip [b]Mods.BattletechUCU.SeamlessCoop.2.4.6-5B.zip[/b] into your [b]BATTLETECH-UCU\Mods[/b] folder, so you have [b]Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B\mod.json[/b] and its DLL.
-[*]Updating? Delete the older folder (one with an older version in its name), so the game loads one copy. Had CampaignCoop, CareerCoop or SkirmishCoop? Delete their folders: SeamlessCoop replaces all three.
-[*]Start the game. [b]Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B\Mods.BattletechUCU.SeamlessCoop.log[/b] says what the mod did.
+[*]Delete any old [b]Mods\Mods.BattletechUCU.SeamlessCoop[/b] folder, and any CampaignCoop, CareerCoop, SkirmishCoop or BattleLog folder: SeamlessCoop replaces them all.
+[*]Unzip [b]Mods.BattletechUCU.SeamlessCoop.v68.zip[/b] into your [b]BATTLETECH-UCU\Mods[/b] folder, so you have [b]Mods\Mods.BattletechUCU.SeamlessCoop\mod.json[/b] and its DLL. Its [b]version.txt[/b] says the build (v68) and the UCU release (2.4.8-5B).
+[*]Start the game. [b]Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.log[/b] says what the mod did.
 [/list]
-To uninstall, delete the folder [b]Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B[/b].
+To uninstall, delete the folder [b]Mods\Mods.BattletechUCU.SeamlessCoop[/b].
 
 [size=4][b]How to play[/b][/size]
 [list=1]
-[*][b]Host:[/b] load any Campaign or Career save (on the ship or mid-battle, even one made single player), or start a new one from the main menu: CAMPAIGN or CAREER > [b]COOP[/b] (it replaces UCU's MULTIPLAYER button), then NEW or LOAD. Hosting starts by itself.
-[*][b]Invite:[/b] in Steam, right-click your friend > [b]Invite to Game[/b]. It works at the main menu, on the ship and in battle. Your friend accepts from their main menu and is let in automatically.
-[*][b]Give out Mechs:[/b] a new player is a [b]spectator[/b] (sees everything, commands nothing) until the host gives their seat a Mech in [b]Esc > COOP > MECHS[/b]. A seat can hold any number of Mechs.
-[*][b]Play:[/b] each player commands their seat's Mechs. Portrait borders show who commands what: [color=#4f8fff]blue = P1 (host)[/color], [color=#ff9f3f]orange = P2[/color], [color=#ff4040]red = P3[/color], [color=#40ff40]green = P4[/color] (each seat can pick another colour).
+[*][b]Host:[/b] load any Campaign or Career save, on the ship or mid-battle. Hosting starts by itself.
+[*][b]Invite:[/b] in Steam, right-click your friend > [b]Invite to Game[/b], or press [b]STEAM INVITE[/b] in PLAYERS (point at the upper-right corner). It works at the main menu, on the ship and in battle; your friend is let in automatically, even mid-battle.
+[*][b]Who controls which Mech:[/b] the lance slots M1-M4 are dealt by how many are playing (two players: P1 M1-M2, P2 M3-M4; three: P1 M1-M2, P2 M3, P3 M4; four: one each). The host drags a slot onto a player in PLAYERS, or uses UCU's OWNER button on the lance screen.
+[*][b]The mission:[/b] each friend with a slot presses READY; the host's button becomes DEPLOY. Afterwards every Mech, with its damage, MechWarrior and salvage, comes home to the host's company.
 [*][b]Save[/b] as usual (host or guest, ship or battle). Saves are the game's own, written exactly as always, and load single player too.
 [/list]
 
 [size=4][b]Features[/b][/size]
 [list]
-[*][b]Seats own Mechs, not people.[/b] Four seats, one colour each. The host moves friends between seats and gives any Mech to any seat at any time; in battle a Mech changes hands between Mech turns. Nothing is put in the save: after starting the game again, the host assigns the seats again.
-[*][b]Join any time:[/b] on the ship or in the middle of a mission. Someone drops out? The host gets their Mechs until they're back, and they keep their seat.
-[*][b]The team follows the host[/b] through every load, every mission and back to the main menu, and between Campaign and Career.
-[*][b]Every ship screen for everyone:[/b] Mech Bay and Mech Lab, Store, Barracks, Engineering, Star Map, contracts and events, the Captain's Quarters. One player per Mech and per MechWarrior at a time, so nobody overwrites anyone.
+[*][b]Join any time:[/b] on the ship or in the middle of a mission. Someone drops out? Their game rejoins by itself; their Mechs wait for them and they keep their player number and colour.
+[*][b]The team follows the host[/b] through every load, every mission, a ship save loaded mid-battle, and back to the main menu.
+[*][b]Every ship screen for everyone:[/b] Mech Bay and Mech Lab, Store, Barracks, Engineering, Star Map, contracts and events, the Captain's Quarters. UCU keeps two players from editing the same Mech.
 [*][b]Everyone sees the same[/b] conversations, videos and events. Only the host picks answers.
-[*][b]The COOP screen[/b] (Esc > COOP, or click the players list at the left edge), laid out like the game's Settings: PLAYERS, MECHS, CHEATS (REPAIR ALL, WIN MISSION), OPTIONS and a SELF TEST.
-[*][b]Skirmish with the party:[/b] on the ship, COOP > PLAYERS > SKIRMISH plays a skirmish inside your campaign. Friends join and rejoin as in a contract, everyone comes back to the ship, and the campaign is unchanged.
-[*][b]Each mode can be switched off[/b] (Campaign, Career, Skirmish) in COOP > OPTIONS > MODES.
-[*][b]Shops sell ammo for every weapon they sell.[/b]
-[*][b]Skip intros[/b] (on by default; COOP > OPTIONS).
+[*][b]Player colours:[/b] [color=#409fff]P1 (host) blue[/color], [color=#ff9f40]P2 orange[/color], [color=#9f40ff]P3 purple[/color], [color=#40ff40]P4 green[/color], on portrait borders, names and the log.
+[*][b]Three hidden icons in the upper-right corner:[/b] PLAYERS (the party, invites, who controls which slot), SEAMLESS COOP (the settings and the MANUAL) and the chat icon, which turns on the [b]LOG[/b]: every shot, hit chance, location, damage and move with each player's name and colour, and the party chat on ENTER.
+[*][b]Host cheats[/b], one click each: REPAIR ALL on the ship; KILL ON HIT, WIN MISSION and RESTOCK ALL AMMO in battle. Every player's game follows.
+[*][b]Skip intros[/b] (on by default).
+[*]Mouse only; the one key is ENTER, for chat.
 [/list]
 
-[size=4][b]With other mods[/b][/size]
-[list]
-[*][b]BattleLog[/b] names each player in the battle log, in their colour.
-[/list]
+[size=4][b]Problems[/b][/size]
+[b]"WRONG GAME VERSION OR CONTENT ... Game data mismatch (def hash)"[/b] when a friend joins: your games load different game data. Make both Mods folders the same (same mods, same versions, the same CAB folders or none, no leftover CampaignCoop, CareerCoop, SkirmishCoop or BattleLog, no mod pack linked), restart both games and invite again.
 
 [size=4][b]Settings[/b][/size]
-Everything is on by default. The settings are in [b]Mods\Mods.BattletechUCU.SeamlessCoop.2.4.6-5B\mod.json[/b] under Settings, and each one is described on GitHub.
+Everything is on by default. The settings are in [b]Mods\Mods.BattletechUCU.SeamlessCoop\mod.json[/b] under Settings, and each one is described on GitHub.
 
-[size=4][b]The BattletechUCU mods[/b][/size]
-Every BattletechUCU mod works alone and in any combination with the others. None needs another to be installed.
-[list]
-[*][b]SeamlessCoop[/b]: Campaign, Career and Skirmish co-op for up to four players (this mod)
-[*][b]BattleLog[/b]: every shot, hit chance, location, damage and move, as plain sentences
-[*][b]Weapons[/b]: 64 new weapons from tabletop BattleTech and MechWarrior 5
-[*][b]BattleMechs[/b]: imported Inner Sphere and Clan Mechs from the big Mech packs, each with its era and first year
-[/list]
+[size=4][b]License[/b][/size]
+Open source under the MIT license, © 2026 MindAttic LLC. A fan-made mod, not affiliated with Harebrained Schemes, Paradox Interactive or the UCU team.
 [line]
 Source code, issues and full documentation: [url=https://github.com/mindattic/Mods.BattletechUCU.SeamlessCoop]github.com/mindattic/Mods.BattletechUCU.SeamlessCoop[/url]
+Web page: [url=https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/]mindattic.github.io/Mods.BattletechUCU.SeamlessCoop[/url]

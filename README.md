@@ -1,16 +1,16 @@
 # Mods.BattletechUCU.SeamlessCoop
 
-**v50** for UCU **2.4.7-5B** · [Web page](https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/) · [Versions](#versions)
+**v68** for UCU **2.4.8-5B** · [Web page](https://mindattic.github.io/Mods.BattletechUCU.SeamlessCoop/) · [Versions](#versions) · [MIT license](LICENSE)
 
 **Campaign and Career co-op for up to four players** in [BATTLETECH UCU](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU), played with the game's own saves. The host starts the game, up to three friends join from Steam, each player controls the lance slots the host gives them, and **the team stays together** through every load, mission and trip to the main menu.
 
 Part of the **BattletechUCU** mods. SeamlessCoop is all of the co-op in one mod: **Campaign** and **Career** co-op (it replaces CampaignCoop, CareerCoop and SkirmishCoop). **Skirmish is left exactly as UCU has it.** A **battle log** (merged in from the old BattleLog mod) reports every shot, hit chance, location, damage and move with each player's name and colour, and **ENTER** chats with the party. The co-op code is this repo's (`src\Coop`); [BattletechUCU Shared](https://github.com/mindattic/Mods.BattletechUCU.Shared) supplies the build and the common code every BattletechUCU mod compiles in.
 
-Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). Every player installs the same mods at the same version.
+Requires BATTLETECH UCU installed with **Mod support** ticked (ModTek). On the launcher's **Mod pack** step choose **No mod pack: play UCU as it is**: nothing there needs setting for this mod. **Every player has the same Mods folder**, the same mods at the same version: anything that adds game data (Mechs, gear, hardpoints, such as the CAB model packs) must match, or UCU refuses the join with "WRONG GAME VERSION OR CONTENT" (see [Problems](#problems)).
 
 ## Install
 
-**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v50.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt`: line 1 the build (`v50`), line 2 the UCU release it was built for (`2.4.7-5B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
+**Download the release:** the one zip in [`dist/`](dist/), named `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` (for example `Mods.BattletechUCU.SeamlessCoop.v68.zip`). It holds one folder, `Mods.BattletechUCU.SeamlessCoop` (the mod's full name, as its DLL), with a `version.txt`: line 1 the build (`v68`), line 2 the UCU release it was built for (`2.4.8-5B`). Delete your old `Mods\Mods.BattletechUCU.SeamlessCoop` folder (keep its `modstate.json` if you like), then unzip into `BATTLETECH-UCU\Mods\`, so you have:
 
 ```
 BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\Mods.BattletechUCU.SeamlessCoop.dll
@@ -19,7 +19,7 @@ BATTLETECH-UCU\Mods\Mods.BattletechUCU.SeamlessCoop\mod.json
 
 Also remove any older `Mods\Mods.BattletechUCU.SeamlessCoop.<release>` or `Mods\SeamlessCoop` folder, or the game loads the mod twice.
 
-Remove the CampaignCoop, CareerCoop and SkirmishCoop folders if you had them (building with `build.ps1` does that for you): SeamlessCoop replaces all three, and they must not be installed with it.
+Remove the CampaignCoop, CareerCoop, SkirmishCoop and BattleLog folders if you had them (`Mods.BattletechUCU.CampaignCoop` and so on; building with `build.ps1` does that for you): SeamlessCoop replaces all four, and they must not be installed with it.
 
 **Or build it** (Windows, PowerShell, game closed): clone this repo and run `build.ps1` (`-GameDir "<your BATTLETECH-UCU folder>"` for another path). It clones BattletechUCU Shared beside this folder if it isn't there, builds against your UCU, writes `dist\`, and installs into `Mods\Mods.BattletechUCU.SeamlessCoop` (`tools\deploy.ps1`: the old folders removed, the zip unzipped). `test.ps1` also runs the tests.
 
@@ -33,17 +33,17 @@ Invite your friends once, even from the main menu, and they stay in your game:
 - **Go back to the main menu:** the session stays open; NEW or LOAD brings everyone along.
 - **Someone drops out:** their game rejoins by itself; in battle their Mechs wait for them. They keep their player number and colour.
 
-Players are numbered by when they first joined: **P1 is the host (blue), then P2 (orange), P3 (red) and P4 (green)**. A 5th player can't join a full session. **Nothing is put in the save:** saves are the game's own, written exactly as always.
+Players are numbered by when they first joined: **P1 is the host (blue), then P2 (orange), P3 (purple) and P4 (green)**. A 5th player can't join a full session. **Nothing is put in the save:** saves are the game's own, written exactly as always.
 
 ## On screen
 
-Only once a save is loaded, on the ship and in missions (the main menu is the game's own):
+On the ship and in missions; at the main menu only the hidden corner icons, so a party can form there (the rest of the main menu is the game's own):
 
-- **The LOG** (off until the chat icon turns it on): lower left to start, see-through, no title bar; point at it for its handles: the grip in its top-left corner moves it, the X top right turns it off (the cog turns it back on), an edge or corner sizes it. Everything that happens, newest at the bottom: shots with hit chance, location and damage, moves, crits, destroyed parts, injuries, rounds, who joined, who controls what, and chat, each player's Mechs in their colour. **ENTER** opens a line to write to the party (ENTER sends, ESC closes); alone, nobody hears you. It is the only chat: the game's own chat boxes are off. Older lines fade at the top; point at it and use the mouse wheel to scroll back.
-- **Upper right, side by side: the chat icon (the LOG on and off), the players icon (PLAYERS, the party) and the cog (SEAMLESS COOP)**, hidden until the mouse is in their 64x20 px corner. PLAYERS opens in a window in the middle of the screen, like the settings; click the icon again, CLOSE or ESC to close it. The players here in their colours with their Steam ids, and who is rejoining. **In battle**, under each player, the lance slots **M1-M4** they control: the host drags a slot onto a player to hand the Mech over (a line in their colour shows where it lands). **STEAM INVITE** and **YOUR ADDRESS** (copies your Steam id for a friend's Direct Address); the host can KICK a friend.
-- **SEAMLESS COOP, the settings** (the cog): OPEN MANUAL, the log window on or off, text size, skip intros; and, for the host, **CHEATS**: **REPAIR ALL** on the ship, **KILL ON HIT** (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), **WIN MISSION** and **RESTOCK ALL AMMO** in battle, three a row, one click each; every player's game follows.
+- **The LOG** (off until the chat icon turns it on): lower left to start, see-through, no title bar; point at it for its handles: the grip in its top-left corner moves it, the X top right turns it off (the chat icon turns it back on), an edge or corner sizes it. Everything that happens, newest at the bottom: shots with hit chance, location and damage, moves, crits, destroyed parts, injuries, rounds, who joined, who controls what, and chat, each player's Mechs in their colour. **ENTER** opens a line to write to the party (ENTER sends, ESC closes); alone, nobody hears you. It is the only chat: the game's own chat boxes are off. Older lines fade at the top; point at it and use the mouse wheel to scroll back.
+- **Upper right, side by side: the chat icon (the LOG on and off), the players icon (PLAYERS, the party) and the cog (SEAMLESS COOP)**, hidden until the mouse is in their 64x20 px corner (in battle just below the game's retreat and menu buttons, so reaching them doesn't scroll the camera). PLAYERS opens in a window in the middle of the screen, like the settings; click the icon again, CLOSE or ESC to close it. The players here in their colours with their Steam ids, and who is rejoining. **In battle**, under each player, the lance slots **M1-M4** they control: the host drags a slot onto a player to hand the Mech over (a line in their colour shows where it lands). **STEAM INVITE** and **YOUR ADDRESS** (copies your Steam id for a friend's Direct Address); the host can KICK a friend.
+- **SEAMLESS COOP, the settings** (the cog): OPEN MANUAL, text size, SKIP INTROS and SKIP MANUAL; and, for the host, **CHEATS**: **REPAIR ALL** on the ship, **KILL ON HIT** (a switch: while on, every enemy a players' Mech hits loses its head and its pilot), **WIN MISSION** and **RESTOCK ALL AMMO** in battle, three a row, one click each; every player's game follows.
 
-The **MANUAL** (a series of popups on the main menu each time the game begins: BACK / NEXT / CLOSE) explains it all; every page is titled "Seamless Coop v2.4.7-5B".
+The **MANUAL** explains it all: OPEN MANUAL in SEAMLESS COOP (BACK / NEXT / CLOSE); every page is titled "Seamless Coop v2.4.8-5B". With SKIP MANUAL off it also opens at the main menu each time the game begins (on by default for now).
 
 ## Play
 
@@ -62,7 +62,7 @@ Everything is done with the mouse; the one key is ENTER, for chat.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `FixedLanceSplit` | `true` | The lance screen's owners follow the SKULL MENU's slot plan (a slot planned for someone who isn't here is the host's) |
+| `FixedLanceSplit` | `true` | The lance screen's owners follow the slot plan in PLAYERS (a slot planned for someone who isn't here is the host's) |
 | `SplitByPlayers` | `true` | When a new player takes a seat, the slots are dealt by how many players the party has |
 | `NewPlayersSpectate` | `true` | With `SplitByPlayers` off: a new player controls no slots until the host gives them one. `false`: the fixed split, host M1-M2 and friend M3-M4 |
 | `GuestsAlwaysReady` | `false` | Off: each friend with a slot toggles READY and the host's button becomes DEPLOY once all are ready. On: friends count as ready |
@@ -85,10 +85,11 @@ Everything is done with the mouse; the one key is ENTER, for chat.
 | `HostedBattlesAreCoop` | `true` | Every battle launched while hosting can be joined mid-battle, even launched alone |
 | `GuestWatchesConversations` | `true` | Guests see conversations but only the host picks answers |
 | `GuestFullAccess` | `true` | Friends get every ship screen when they connect. Off = UCU's MULTIPLAYER checkboxes decide |
-| `ShowPlayersOverlay` | `true` | The SKULL MENU's PLAYERS tab |
-| `ShowBattleLog` | `true` | The SKULL MENU's LOG tab |
+| `ShowPlayersOverlay` | `true` | The corner icons and the PLAYERS window |
+| `ShowBattleLog` | `true` | The LOG (the chat icon turns it on and off) |
 | `LogMaxLines` | `50000` | How many lines the log keeps |
 | `SkipIntros` | `true` | Skip the boot logos and opening video (UCU's own SkipIntro) |
+| `SkipManual` | `true` | The MANUAL popups don't open at the main menu (OPEN MANUAL still shows them); in battle the co-op help is a chat line instead of a popup |
 
 ## Extending the mod
 
@@ -152,25 +153,36 @@ Every BattletechUCU mod is built for one UCU release at a time (`TARGET_VERSION.
 
 ## Problems
 
-Send `Mods.BattletechUCU.SeamlessCoop.log` (in the mod's folder) and `Player.log` (`%USERPROFILE%\AppData\LocalLow\BTUCU\BattleTechUCU\Player.log`).
+**"WRONG GAME VERSION OR CONTENT ... Game data mismatch (def hash)"** when a friend joins: UCU's own check found that your two games load different game data. Compare both `BATTLETECH-UCU\Mods` folders and make them the same: the same UCU release, the same mods at the same version, no extra mod that adds Mechs, gear or hardpoints on one side only (the CAB model packs add hardpoint data, so both players need the same CAB folders or neither), no leftover CampaignCoop, CareerCoop, SkirmishCoop or BattleLog folder, and no mod pack linked in the launcher. Then restart both games and invite again.
+
+Anything else: send `Mods.BattletechUCU.SeamlessCoop.log` (in the mod's folder), `Mods\.modtek\battletech_log.txt` and `Player.log` (`%USERPROFILE%\AppData\LocalLow\BTUCU\BattleTechUCU\Player.log`).
 
 ## Status
 
-**v50**, for BATTLETECH UCU 2.4.7-5B and up to four players.
+**v68**, for BATTLETECH UCU 2.4.8-5B and up to four players. 311 NUnit tests pass, among them every patch target checked against UCU 2.4.8-5B's DLL.
 
 Played on one PC with two and three copies of the game (two Steam sessions of one account, `tools\second-player.ps1`):
 - three players: the lance split P1 M1-M2, P2 M3, P3 M4 on every screen, READY and DEPLOY, the right owner on every Mech in battle;
-- a friend dropping out mid-battle and rejoining with their Mechs.
+- a friend dropping out mid-battle and rejoining with their Mechs;
+- the host loads a battle save and a friend drops in mid-mission and gets their slots (2.4.7-5B and 2.4.8-5B); the host loads a ship save from the battle and the friend follows to the ship, then the host takes a contract and the friend follows to the lance screen (2.4.7-5B, whose game DLLs are byte-equal to 2.4.8-5B's).
 
-Not tried yet: a real Steam invite to a friend on another account, the Mech Lab lock with two players, and the newest pieces in play (KILL ON HIT, RESTOCK ALL AMMO, the log's handles). `.\test.ps1` (NUnit) proves the rules, UCU's invite chain, every patch target in UCU's DLL and the package; real network play and what is drawn on screen are checked by playing.
+A real Steam invite to a friend on another account has reached the host's game (UCU's content check then needs both Mods folders to match, see Problems). Not tried yet: a whole mission played to its end with a friend who joined mid-mission, the Mech Lab lock with two players, and the newest pieces in play (KILL ON HIT, RESTOCK ALL AMMO, the log's handles). `.\test.ps1` (NUnit) proves the rules, UCU's invite chain, every patch target in UCU's DLL and the package; real network play and what is drawn on screen are checked by playing.
 
 ## Versions
 
 From v50 (owner, 2026-12-12) every build is numbered by its commit: v50 is the repo's 50th commit, and each commit after it is one more. The zip is `Mods.BattletechUCU.SeamlessCoop.v<build>.zip` with the folder `Mods.BattletechUCU.SeamlessCoop` in it, and its `version.txt` (the build, then the UCU release); the UCU release stays in `TARGET_VERSION.txt` and `mod.json` (MOD7-T48: no UCU release in the zip's name). Before v50 the version was the UCU release alone, and within one UCU release the builds were counted by the commits that changed `dist\`; the date is the commit's.
 
-### 2.4.7-5B
+### 2.4.8-5B
 
-- **Build 3** (2026-12-12, in the working tree)
+- **v68** (2026-12-13): the README, the web page and the NexusMods page brought up to date, with the MIT license (added in v67) and what to do about "WRONG GAME VERSION OR CONTENT". Same code as v66.
+- **v66** (2026-12-13): built for UCU 2.4.8-5B. UCU changed only `BattleTech.exe` (Steam connects before the graphics, so the overlay works); every game DLL is byte-equal to 2.4.7-5B's, so no patch had to change. A friend dropping in mid-mission was played again on 2.4.8-5B.
+
+### 2.4.7-5B (v50-v65)
+
+- **v65** (2026-12-13): friends follow the host to the ship when the host loads a ship save in the middle of a battle (they stayed on the battle screen before), and one co-op piece failing no longer switches all the others off.
+- **v58-v64** (2026-12-12 to 2026-12-13): a save made at a mission's start hosts and can be joined; the host sees on screen who is joining the battle; SKIP MANUAL (on for now: no MANUAL popups at the main menu, the in-battle help is a chat line); seat colours P1 sky blue, P2 orange, P3 purple, P4 green, each Mech's player named above its portrait; in battle the corner icons sit below the game's retreat and menu buttons; the Local Network list shows each host once.
+- **v50-v57** (2026-12-12): builds numbered by commit, the zip with its `version.txt`; the chat icon in the corner, the LOG's frame invisible until pointed at; the MANUAL with BACK, NEXT and CLOSE.
+- **Build 3** (2026-12-12)
   - One look, out of the way: the chat icon, the players icon and the cog sit side by side in the upper-right corner, hidden until the mouse is in their 64x20 px area; the chat icon turns the LOG on and off, each opens its window in the middle of the screen (PLAYERS and SEAMLESS COOP share one), its icon again closes it. Nothing is added to the main menu.
   - The LOG: off until the chat icon turns it on, never opens by itself, no icon or title bar, see-through; pointed at, a 50% background, a grip (move), an X (off) and edges (size). Every kind of line shows.
   - PLAYERS: a monospace font; dragging a slot shows a line where it lands; STEAM INVITE and YOUR ADDRESS on every screen.
@@ -200,4 +212,8 @@ This is a fan-made mod, not affiliated with Harebrained Schemes, Paradox Interac
 
 ## NexusMods
 
-The NexusMods page is in [`nexus/`](nexus/): `summary.txt` (the short summary) and `description.bbcode` (the page). Requirement: BATTLETECH UCU 2.4.7-5B with Mod support.
+The NexusMods page is in [`nexus/`](nexus/): `summary.txt` (the short summary) and `description.bbcode` (the page). Requirement: BATTLETECH UCU 2.4.8-5B with Mod support.
+
+## License
+
+[MIT](LICENSE), © 2026 MindAttic LLC: use it, change it, share it, build on it, as long as the copyright and license notice stay with it. BATTLETECH and its content belong to their owners; this license covers only this mod's own code and text.
